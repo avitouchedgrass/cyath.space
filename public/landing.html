@@ -1547,7 +1547,7 @@ html.over-pin-demo .fluid-cursor,
     <nav class="nav-unified-bar" aria-label="Main Navigation">
       <button id="themeToggleBtn" class="nav-theme-toggle" type="button" aria-label="Toggle theme"></button>
       <div class="nav-divider"></div>
-      <a href="#how-it-works" class="nav-segment">How It Works</a>
+      <a href="#capture" class="nav-segment">How It Works</a>
       <div class="nav-divider"></div>
       <a href="#capture" class="nav-segment">Capture</a>
       <div class="nav-divider"></div>
@@ -1555,7 +1555,7 @@ html.over-pin-demo .fluid-cursor,
       <div class="nav-divider"></div>
       <a href="#zero-paywall" class="nav-segment">100% Free</a>
       <!-- Filled Solid CTA Button attached to the bar -->
-      <a href="/login" target="_top" class="nav-cta-filled">Start Free</a>
+      <a href="/login?mode=signup" target="_top" class="nav-cta-filled" data-campaign-link>Start Free</a>
     </nav>
   </div>
 </header>
@@ -1582,10 +1582,10 @@ html.over-pin-demo .fluid-cursor,
       Send one link to your client. They click anywhere to leave notes—their screen size and browser are captured automatically.
     </p>
     <div class="hero-actions">
-      <a href="/login" target="_top" class="btn-primary">Start for Free</a>
-      <a href="#how-it-works" class="btn-secondary">See How It Works</a>
+      <a href="/login?mode=signup" target="_top" class="btn-primary" data-campaign-link>Start for Free</a>
+      <a href="/r/xv998Viq_Zb8TfMbgbpeVeor" target="_top" class="btn-secondary" data-campaign-link>Try a Live Demo</a>
     </div>
-    <p class="hero-footnote">No credit card required. No client login needed. 100% Free with unlimited canvases — unlike MarkUp or Pastel.</p>
+    <p class="hero-footnote">Free in public beta. Your clients can leave feedback without an account.</p>
   </div>
 </section>
 
@@ -1825,12 +1825,6 @@ html.over-pin-demo .fluid-cursor,
         <td>Manual ticket filling</td>
         <td>Complex workflow states</td>
       </tr>
-      <tr>
-        <td><strong>MarkUp.io &amp; Pastel</strong></td>
-        <td>5-project caps ($29/mo lock-in)</td>
-        <td>Basic viewport tags</td>
-        <td>Exports locked behind paywall</td>
-      </tr>
       <tr class="row-cyath">
         <td class="col-cyath"><strong>Cyath</strong> <span class="cyath-badge-pill">100% FREE PRO</span></td>
         <td class="col-cyath">Zero setup (one link)</td>
@@ -1846,13 +1840,13 @@ html.over-pin-demo .fluid-cursor,
      ══════════════════════════════════════════════════════════════════ -->
 <section id="zero-paywall" class="pricing-section">
   <div class="section-number">05 / ZERO PAYWALL</div>
-  <h2 class="section-heading">100% Free. Unlike MarkUp or Pastel, zero paywalled traps.</h2>
+  <h2 class="section-heading">Free client reviews, from first note to sign-off.</h2>
   <p class="section-body">
-    MarkUp.io and Pastel cap your free tier at 1–5 projects, charge $29 per seat per month, and lock audit exports behind subscriptions. Cyath gives you unlimited live review canvases, DOM telemetry, autonomous MCP agent integration, and milestone sign-off deeds—completely free in public beta. No credit cards. No lock-in.
+    Cyath includes unlimited review canvases during public beta. <a href="https://usepastel.com/plans" target="_blank" rel="noopener noreferrer">Pastel's free plan</a> includes one active canvas, and <a href="https://www.markup.io/pricing/" target="_blank" rel="noopener noreferrer">MarkUp.io Pro</a> starts at $79 per month.
   </p>
 
   <div style="margin-top: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;">
-    <a href="/login" target="_top" class="btn-primary" style="padding: 16px 40px; font-size: 15px; font-weight: 700; text-align: center;">
+    <a href="/login?mode=signup" target="_top" class="btn-primary" data-campaign-link style="padding: 16px 40px; font-size: 15px; font-weight: 700; text-align: center;">
       Launch Free Review Canvas →
     </a>
     <p style="font-family: var(--font-mono); font-size: 12px; color: var(--text-tertiary); margin: 0;">
@@ -1894,6 +1888,26 @@ html.over-pin-demo .fluid-cursor,
      (Inspired by caelangray.com — Pure GPU Post-Processing Pipeline)
      ══════════════════════════════════════════════════════════════════ -->
 <script>
+(function() {
+  let campaignParams = new URLSearchParams(window.location.search);
+  try {
+    if (window.top !== window) campaignParams = new URLSearchParams(window.top.location.search);
+  } catch {
+    // The direct landing-page URL still works when framed on another origin.
+  }
+  const campaign = campaignParams.getAll('utm_campaign');
+  const source = campaignParams.getAll('utm_source');
+  if (campaign.length === 1 && campaign[0] === 'dec15' &&
+      source.length === 1 && /^[a-z0-9_-]{1,80}$/i.test(source[0])) {
+    for (const link of document.querySelectorAll('[data-campaign-link]')) {
+      const destination = new URL(link.href);
+      destination.searchParams.set('utm_campaign', campaign[0]);
+      destination.searchParams.set('utm_source', source[0]);
+      link.href = destination.href;
+    }
+  }
+})();
+
 (function() {
   const htmlRoot = document.documentElement;
   const themeToggleBtn = document.getElementById('themeToggleBtn');
