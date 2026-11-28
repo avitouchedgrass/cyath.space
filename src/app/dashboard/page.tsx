@@ -32,6 +32,7 @@ import {
 import { useReviewStore } from "@/store/useReviewStore";
 import { TesseractMark } from "@/components/common/Logo";
 import { createClient } from "@/lib/supabase/client";
+import { consumeGoogleSignup } from "@/lib/campaign-attribution";
 import type { User } from "@supabase/supabase-js";
 import { Project } from "@/types";
 import { ProjectPunchlistDrawer } from "@/components/dashboard/ProjectPunchlistDrawer";
@@ -150,6 +151,16 @@ export default function DashboardPage() {
 
   const userProjects = projects;
   const canCreateNewCanvas = isUserPro || userProjects.length < 1;
+
+  useEffect(() => {
+    if (!currentUser || currentUser.id === "guest-user") return;
+    const source = consumeGoogleSignup({
+      provider: currentUser.app_metadata.provider,
+      createdAt: currentUser.created_at,
+      hasAttribution: Boolean(currentUser.user_metadata.utm_campaign),
+    });
+    if (source) void supabase.auth.updateUser({ data: source }).catch(() => {});
+  }, [currentUser, supabase]);
 
   useEffect(() => {
     if (!currentUser || currentUser.id === "guest-user") return;

@@ -17,6 +17,7 @@ import {
   Moon,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { readCampaignAttribution, rememberGoogleSignup } from "@/lib/campaign-attribution";
 import { CyathLogo } from "@/components/common/Logo";
 import { AuthTesseractCanvas } from "@/components/auth/AuthTesseractCanvas";
 import { useTheme } from "@/lib/theme";
@@ -193,6 +194,7 @@ function LoginForm() {
           password,
           options: {
             emailRedirectTo: `${origin}/auth/confirm?email=${encodeURIComponent(email.trim())}`,
+            data: readCampaignAttribution(searchParams),
           },
         });
 
@@ -225,6 +227,7 @@ function LoginForm() {
   const handleGoogleSignIn = async () => {
     setErrorMsg(null);
     try {
+      rememberGoogleSignup(readCampaignAttribution(searchParams));
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
@@ -232,9 +235,11 @@ function LoginForm() {
         },
       });
       if (error) {
+        rememberGoogleSignup(undefined);
         setErrorMsg(error.message);
       }
     } catch (err: unknown) {
+      rememberGoogleSignup(undefined);
       if (err instanceof Error) {
         setErrorMsg(err.message);
       } else {
