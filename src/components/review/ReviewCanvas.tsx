@@ -21,7 +21,7 @@ const modes: { id: DeviceMode; label: string }[] = [
   { id: "full", label: "Full width" },
 ];
 
-export function ReviewCanvas({ shareId }: { shareId: string }) {
+export function ReviewCanvas({ shareId, signupHref }: { shareId: string; signupHref?: string }) {
   const [approval, setApproval] = useState<string>();
   const { theme, isDay, toggle: toggleTheme } = useTheme();
   const {
@@ -179,6 +179,11 @@ export function ReviewCanvas({ shareId }: { shareId: string }) {
           <h1 className="font-serif text-lg [overflow-wrap:anywhere]">{project.title}</h1>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
+          {signupHref && !canManage && (
+            <Link href={signupHref} className={`${button} ${isDay ? "bg-stone-900 text-white hover:bg-stone-700" : "bg-white text-black hover:bg-stone-200"}`}>
+              Start your own free review
+            </Link>
+          )}
           <button type="button" className={`${button} ${showSidebar ? "md:hidden" : ""}`} onClick={() => setShowNotes(true)}>
             <MessageSquare aria-hidden="true" className="mr-1 inline h-4 w-4" /> Notes ({project.pins.length})
           </button>
