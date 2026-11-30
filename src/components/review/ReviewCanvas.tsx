@@ -20,6 +20,7 @@ const modes: { id: DeviceMode; label: string }[] = [
   { id: "mobile", label: "Mobile" },
   { id: "full", label: "Full width" },
 ];
+const guestSignupHref = "/login?mode=signup&utm_campaign=dec15&utm_source=guest_review";
 
 export function ReviewCanvas({ shareId, signupHref }: { shareId: string; signupHref?: string }) {
   const [approval, setApproval] = useState<string>();
@@ -31,6 +32,7 @@ export function ReviewCanvas({ shareId, signupHref }: { shareId: string; signupH
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
   const [status, setStatus] = useState("");
+  const [guestPinShareId, setGuestPinShareId] = useState<string>();
   const [retry, setRetry] = useState(0);
   const [currentPage, setCurrentPage] = useState("");
   const [showApproval, setShowApproval] = useState(false);
@@ -105,8 +107,13 @@ export function ReviewCanvas({ shareId, signupHref }: { shareId: string; signupH
   ) {
     const id = requestId ?? nanoid();
     if (!telemetry) throw new Error("The preview is still loading. Try again once it is ready.");
-    await change({ type: "addPin", id, x, y, content, name, pageUrl, width, height, anchor, audioUrl, audioDuration, telemetry });
-    sessionStorage.setItem("cyath_reviewer_name", name);
+    const { project: saved } = await change({ type: "addPin", id, x, y, content, name, pageUrl, width, height, anchor, audioUrl, audioDuration, telemetry });
+    if (saved.access?.isGuest) setGuestPinShareId(saved.shareId);
+    try {
+      sessionStorage.setItem("cyath_reviewer_name", name);
+    } catch {
+      // A saved pin remains successful when browser storage is unavailable.
+    }
     setReviewerName(name);
     setActivePinId(id);
     setStatus("Feedback saved.");
@@ -161,7 +168,7 @@ export function ReviewCanvas({ shareId, signupHref }: { shareId: string; signupH
     );
   }
 
-  const { canManage, canApprove } = project.access ?? { canManage: false, canApprove: false };
+  const { canManage, canApprove, isGuest } = project.access ?? { canManage: false, canApprove: false, isGuest: false };
   const canComment = !project.isApproved;
   const showSidebar = activeDeviceMode !== "full";
   const button = `rounded-lg border px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 ${isDay ? "border-stone-300 hover:bg-stone-100" : "border-white/25 hover:bg-white/10"}`;
@@ -218,6 +225,11 @@ export function ReviewCanvas({ shareId, signupHref }: { shareId: string; signupH
         </button>}
         {(loadError || actionError) && <p role="alert" className="basis-full text-sm text-red-500">{actionError || loadError}</p>}
         <p role="status" className="text-sm">{status}</p>
+        {!signupHref && isGuest && guestPinShareId === shareId && (
+          <Link href={guestSignupHref} className="text-sm font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">
+            Start your own free review
+          </Link>
+        )}
       </div>
 
       <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">

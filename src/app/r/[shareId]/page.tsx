@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { ReviewCanvas } from "@/components/review/ReviewCanvas";
 import type { Metadata } from "next";
+import { campaignDemoShareId } from "@/lib/campaign-attribution";
 
 export const metadata: Metadata = {
   title: "Review · Cyath",
@@ -8,7 +9,6 @@ export const metadata: Metadata = {
   referrer: "no-referrer",
 };
 
-const campaignDemoId = "xv998Viq_Zb8TfMbgbpeVeor";
 const attributionKeys = ["utm_source", "utm_medium", "utm_campaign", "utm_content"] as const;
 
 type ReviewPageProps = {
@@ -18,7 +18,7 @@ type ReviewPageProps = {
 
 async function ReviewCanvasFetcher({ params, searchParams }: ReviewPageProps) {
   const { shareId } = await params;
-  if (shareId !== campaignDemoId) return <ReviewCanvas shareId={shareId} />;
+  if (shareId !== campaignDemoShareId) return <ReviewCanvas shareId={shareId} />;
 
   const incoming = await searchParams;
   const signup = new URLSearchParams({ mode: "signup" });

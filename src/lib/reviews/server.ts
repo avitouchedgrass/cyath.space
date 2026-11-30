@@ -2,6 +2,7 @@ import "server-only";
 
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { nanoid } from "nanoid";
+import { campaignDemoShareId } from "@/lib/campaign-attribution";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { requestOrigin } from "@/lib/request-origin";
@@ -210,7 +211,7 @@ function view(row: CanvasRow, actor: Actor | null, approval: string | null = nul
   delete project.ownerEmail;
   delete project.ownerId;
   if (isDocument(project)) project.pins = project.pins.map(pin => ({ ...pin, pageUrl: undefined }));
-  return { ...project, shareId: row.share_id, revision: row.revision, access: { canManage, canApprove } };
+  return { ...project, shareId: row.share_id, revision: row.revision, access: { canManage, canApprove, isGuest: !actor } };
 }
 
 function authorizeMachine(row: CanvasRow, actor: Actor | null) {
@@ -241,13 +242,13 @@ export async function listCanvases(actor: Actor) {
   let dbRows: CanvasRow[] = [];
   try {
     const { data, error } = await getAdminClient().from("review_canvases")
-      .select("*").eq("owner_id", actor.id).order("created_at", { ascending: false });
+      .select("*").eq("owner_id", actor.id).neq("share_id", campaignDemoShareId).order("created_at", { ascending: false });
     if (!error && Array.isArray(data)) {
       dbRows = data as CanvasRow[];
     }
   } catch {}
 
-  const memRows = [...memoryCanvases.values()].filter(row => row.owner_id === actor.id);
+  const memRows = [...memoryCanvases.values()].filter(row => row.owner_id === actor.id && row.share_id !== campaignDemoShareId);
   const seen = new Set(dbRows.map(r => r.share_id));
   const combined = [...dbRows, ...memRows.filter(r => !seen.has(r.share_id))];
   return combined.map(row => view(row, actor));
@@ -496,6 +497,7 @@ export async function changeCanvas(shareId: string, action: Record<string, unkno
 
 export async function deleteCanvas(shareId: string, actor: Actor) {
   const cleanId = id(shareId, "review link");
+  if (cleanId === campaignDemoShareId) throw new ReviewError(409, "The public demo is maintained separately from studio reviews.");
   memoryCanvases.delete(cleanId);
   try {
     await getAdminClient().from("review_canvases").delete()
