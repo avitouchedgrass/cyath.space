@@ -51,12 +51,13 @@ async function ReviewActions({ searchParams }: { searchParams: KitSearchParams }
 
   return (
     <div className="cyath-kit-actions">
-      <Link className="cyath-kit-primary" href={`/r/xv998Viq_Zb8TfMbgbpeVeor?${demoParams}`}>
+      {/* Document navigation preserves Back to the kit's critique anchor. */}
+      <a className="cyath-kit-primary" href={`/r/xv998Viq_Zb8TfMbgbpeVeor?${demoParams}`}>
         <MessageSquare size={17} aria-hidden="true" /> Try a demo pin
-      </Link>
-      <Link className="cyath-kit-secondary" href={`/login?${signupParams}`}>
+      </a>
+      <a className="cyath-kit-secondary" href={`/login?${signupParams}`}>
         Start your own review <ArrowRight size={17} aria-hidden="true" />
-      </Link>
+      </a>
     </div>
   );
 }
