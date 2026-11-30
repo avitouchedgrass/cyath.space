@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowRight, MessageSquare } from "lucide-react";
-import { readCampaignAttribution } from "@/lib/campaign-attribution";
+import { campaignDemoShareId, readCampaignAttribution } from "@/lib/campaign-attribution";
 import { CopyTemplate } from "./copy-template";
 import "./kit.css";
 
@@ -52,7 +52,7 @@ async function ReviewActions({ searchParams }: { searchParams: KitSearchParams }
   return (
     <div className="cyath-kit-actions">
       {/* Document navigation preserves Back to the kit's critique anchor. */}
-      <a className="cyath-kit-primary" href={`/r/xv998Viq_Zb8TfMbgbpeVeor?${demoParams}`}>
+      <a className="cyath-kit-primary" href={`/r/${campaignDemoShareId}?${demoParams}`}>
         <MessageSquare size={17} aria-hidden="true" /> Try a demo pin
       </a>
       <a className="cyath-kit-secondary" href={`/login?${signupParams}`}>

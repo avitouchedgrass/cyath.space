@@ -1,4 +1,5 @@
 const campaign = "dec15";
+export const campaignDemoShareId = "xv998Viq_Zb8TfMbgbpeVeor";
 const googleMarkerKey = "cyath_campaign_google_signup";
 const markerLifetimeMs = 15 * 60 * 1000;
 
