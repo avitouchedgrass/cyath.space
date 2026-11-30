@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Copy } from "lucide-react";
-import styles from "./kit.module.css";
 
 export function CopyTemplate({ text }: { text: string }) {
   const [status, setStatus] = useState("");
@@ -17,11 +16,11 @@ export function CopyTemplate({ text }: { text: string }) {
   }
 
   return (
-    <div className={styles.copyControl}>
-      <button type="button" className={styles.copy} onClick={copyTemplate}>
+    <div className="cyath-kit-copy-control">
+      <button type="button" className="cyath-kit-copy" onClick={copyTemplate}>
         <Copy size={15} aria-hidden="true" /> Copy template
       </button>
-      <span role="status" className={styles.copyStatus}>{status}</span>
+      <span role="status" className="cyath-kit-copy-status">{status}</span>
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { ArrowRight, MessageSquare } from "lucide-react";
 import { readCampaignAttribution } from "@/lib/campaign-attribution";
 import { CopyTemplate } from "./copy-template";
-import styles from "./kit.module.css";
+import "./kit.css";
 
 export const metadata: Metadata = {
   title: "Client Feedback Kit · Cyath",
@@ -50,11 +50,11 @@ async function ReviewActions({ searchParams }: { searchParams: KitSearchParams }
   const signupParams = new URLSearchParams({ mode: "signup", ...attribution });
 
   return (
-    <div className={styles.actions}>
-      <Link className={styles.primary} href={`/r/xv998Viq_Zb8TfMbgbpeVeor?${demoParams}`}>
+    <div className="cyath-kit-actions">
+      <Link className="cyath-kit-primary" href={`/r/xv998Viq_Zb8TfMbgbpeVeor?${demoParams}`}>
         <MessageSquare size={17} aria-hidden="true" /> Try a demo pin
       </Link>
-      <Link className={styles.secondary} href={`/login?${signupParams}`}>
+      <Link className="cyath-kit-secondary" href={`/login?${signupParams}`}>
         Start your own review <ArrowRight size={17} aria-hidden="true" />
       </Link>
     </div>
@@ -63,48 +63,48 @@ async function ReviewActions({ searchParams }: { searchParams: KitSearchParams }
 
 export default function ClientFeedbackKit({ searchParams }: { searchParams: KitSearchParams }) {
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <Link className={styles.brand} href="/" aria-label="Cyath home">
+    <div className="cyath-kit-page">
+      <header className="cyath-kit-header">
+        <Link className="cyath-kit-brand" href="/" aria-label="Cyath home">
           <Image src="/favicon.svg" width={26} height={26} alt="" /> cyath
         </Link>
-        <a className={styles.jump} href="#critique">Critique exercise</a>
+        <a className="cyath-kit-jump" href="#critique">Critique exercise</a>
       </header>
 
-      <main className={styles.main}>
-        <section className={styles.hero} aria-labelledby="kit-title">
-          <div className={styles.intro}>
+      <main className="cyath-kit-main">
+        <section className="cyath-kit-hero" aria-labelledby="kit-title">
+          <div className="cyath-kit-intro">
             <h1 id="kit-title">Client Feedback Kit</h1>
             <p>A copyable handoff email and a checklist for getting useful feedback on your next web design review.</p>
-            <Suspense fallback={<div className={styles.actions} aria-hidden="true" />}>
+            <Suspense fallback={<div className="cyath-kit-actions" aria-hidden="true" />}>
               <ReviewActions searchParams={searchParams} />
             </Suspense>
-            <p className={styles.note}>Free during public beta. Reviewers can leave a pin without an account.</p>
+            <p className="cyath-kit-note">Free during public beta. Reviewers can leave a pin without an account.</p>
           </div>
 
-          <section className={styles.template} aria-labelledby="handoff-title">
-            <div className={styles.templateHeader}>
+          <section className="cyath-kit-template" aria-labelledby="handoff-title">
+            <div className="cyath-kit-template-header">
               <h2 id="handoff-title">Client handoff email</h2>
               <CopyTemplate text={template} />
             </div>
-            <pre className={styles.email}>{template}</pre>
+            <pre className="cyath-kit-email">{template}</pre>
           </section>
         </section>
 
-        <section className={styles.details} aria-label="Review checklist and critique exercise">
+        <section className="cyath-kit-details" aria-label="Review checklist and critique exercise">
           <div>
             <h2>Run one review round</h2>
-            <ol className={styles.checklist}>
+            <ol className="cyath-kit-checklist">
               {checklist.map(([title, detail]) => (
                 <li key={title}><strong>{title}</strong><span>{detail}</span></li>
               ))}
             </ol>
           </div>
 
-          <div id="critique" className={styles.exercise}>
+          <div id="critique" className="cyath-kit-exercise">
             <h2>Five-minute critique</h2>
             <p>Use this in a design cohort or peer review. Open the demo above and ask everyone to do the same three things.</p>
-            <ol className={styles.exerciseSteps}>
+            <ol className="cyath-kit-exercise-steps">
               <li>Find the main action on the sample homepage.</li>
               <li>Pin one thing that makes it hard to spot.</li>
               <li>Compare notes and choose the smallest change you’d make.</li>
