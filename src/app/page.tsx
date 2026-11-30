@@ -44,7 +44,7 @@ export default function Home() {
       />
       {shouldRenderLanding && (
         <iframe
-          src="/landing.html?v=19"
+          src="/landing.html?v=20"
           title="Cyath — Visual Staging Review & Client Sign-Off Canvas"
           className="w-full h-full border-none"
         />
