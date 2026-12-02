@@ -438,7 +438,7 @@ function LoginForm() {
                 <p className={`text-xs ${isDay ? "text-zinc-600" : "text-zinc-400"}`}>
                   {mode === "signin"
                     ? "Access your reviews, punchlists, and client sign-offs."
-                    : "Start free on your current project. Upgrade only when handling multiple rollouts."}
+                    : "Create a free review link and collect feedback directly on your work."}
                 </p>
               </div>
 

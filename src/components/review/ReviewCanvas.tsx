@@ -20,9 +20,17 @@ const modes: { id: DeviceMode; label: string }[] = [
   { id: "mobile", label: "Mobile" },
   { id: "full", label: "Full width" },
 ];
-const guestSignupHref = "/login?mode=signup&utm_campaign=dec15&utm_source=guest_review";
+const defaultGuestSignupHref = "/login?mode=signup&utm_campaign=dec15&utm_source=guest_review";
 
-export function ReviewCanvas({ shareId, signupHref }: { shareId: string; signupHref?: string }) {
+export function ReviewCanvas({
+  shareId,
+  signupHref,
+  guestSignupHref = defaultGuestSignupHref,
+}: {
+  shareId: string;
+  signupHref?: string;
+  guestSignupHref?: string;
+}) {
   const [approval, setApproval] = useState<string>();
   const { theme, isDay, toggle: toggleTheme } = useTheme();
   const {
