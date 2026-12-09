@@ -352,7 +352,7 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
 
   const isFullMode = deviceMode === "full";
   const stageMinHeight = isWebUrl
-    ? `${frameHeight}px`
+    ? previewSource ? `${frameHeight}px` : "100%"
     : project.assetType === "pdf"
       ? `${pdfHeight}px`
       : isFullMode
@@ -464,7 +464,9 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
         <div
           ref={scrollViewportRef}
           onScroll={e => post({ type: "CYATH_PARENT_SCROLL", scrollTop: e.currentTarget.scrollTop })}
-          className={`relative min-h-0 w-full flex-1 overflow-y-auto overflow-x-hidden bg-white ${interactionMode === "comment" ? "cursor-crosshair" : "cursor-default"}`}
+          className={`relative min-h-0 w-full flex-1 overflow-y-auto overflow-x-hidden ${
+            isWebUrl && !previewSource ? (isDay ? "bg-stone-50" : "bg-[#0a0a0c]") : "bg-white"
+          } ${interactionMode === "comment" && (!isWebUrl || previewSource) ? "cursor-crosshair" : "cursor-default"}`}
         >
           <div
             ref={containerRef}
@@ -514,9 +516,34 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
                 allow="camera 'none'; microphone 'none'"
               />
             ) : (
-              <div className="space-y-2 bg-[#0a0a0c] p-5 text-white">
-                <h2 className="font-semibold">Live preview unavailable</h2>
-                <p className="text-sm">Open the original site using the link above. You can still add a note here.</p>
+              <div className={`grid min-h-[20rem] place-items-center px-6 py-12 text-center ${
+                isDay ? "bg-stone-50 text-stone-900" : "bg-[#0a0a0c] text-white"
+              }`}>
+                <div className="max-w-sm space-y-3">
+                  <h2 className="font-semibold">Live preview unavailable</h2>
+                  <p className={`text-sm ${
+                    isDay ? "text-stone-600" : "text-zinc-400"
+                  }`}>
+                    Open the website in a new tab. To pin feedback to a specific spot,
+                    create an image review with a screenshot.
+                  </p>
+                  {currentPageUrl?.startsWith("https://") && (
+                    <a
+                      href={currentPageUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium ${
+                        isDay ? "bg-stone-900 text-white" : "bg-white text-black"
+                      }`}
+                    >
+                      Open original website
+                      <ExternalLink aria-hidden="true" className="size-4" />
+                    </a>
+                  )}
+                  {canComment && (
+                    <p className="text-sm">Select Add note to leave general feedback on this review.</p>
+                  )}
+                </div>
               </div>
             )}
 
