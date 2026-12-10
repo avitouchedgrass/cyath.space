@@ -10,6 +10,11 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
+  "previews": {
+    "compatibility_date": "2026-03-24",
+    "compatibility_flags": ["nodejs_compat"],
+    "browser": { "binding": "RENDER_PROOF" }
+  },
   "vars": {
     "CYATH_PREVIEW_HOSTS": "vercel.app,webflow.io,framer.website,framer.app,netlify.app,example.com,google.com,www.google.com",
     "NEXT_PUBLIC_APP_URL": "https://cyath.space",
