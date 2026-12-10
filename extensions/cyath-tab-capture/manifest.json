@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Cyath Live Tab",
+  "version": "0.1.0",
+  "minimum_chrome_version": "116",
+  "description": "Share the current tab with an open Cyath review and place DOM-anchored feedback.",
+  "permissions": ["activeTab", "scripting", "tabCapture"],
+  "action": { "default_title": "Share this tab with Cyath" },
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [{
+    "matches": ["https://cyath.space/r/*"],
+    "js": ["review.js"]
+  }]
+}

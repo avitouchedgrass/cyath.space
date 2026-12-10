@@ -10,6 +10,7 @@ import { formatPageLabel } from "@/lib/colors";
 import { useLiveCursors } from "@/hooks/useLiveCursors";
 import { captureClientTelemetry } from "@/lib/telemetry";
 import { configuredPreviewOrigin, previewFrameSource } from "@/lib/preview-origin";
+import { LiveTabPreview } from "./LiveTabPreview";
 
 interface ReviewStageProps {
   project: Project;
@@ -78,6 +79,11 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
     annotationType?: "point" | "box";
     domAnchor?: DomAnchor;
     telemetry?: ClientTelemetry;
+    display?: { xPercent: number; yPercent: number };
+  } | null>(null);
+  const [liveTab, setLiveTab] = useState(false);
+  const [livePinPosition, setLivePinPosition] = useState<{
+    id: string; xPercent: number; yPercent: number;
   } | null>(null);
   const [drawingBox, setDrawingBox] = useState<{
     xPercent: number;
@@ -96,7 +102,7 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
   const { cursors, sendCursorPosition } = useLiveCursors(project.shareId, clientAuthorName);
 
   useEffect(() => {
-    if (!activePinId || !scrollViewportRef.current || !containerRef.current) return;
+    if (liveTab || !activePinId || !scrollViewportRef.current || !containerRef.current) return;
     const pin = allPins.find((p) => p && p.id === activePinId);
     if (!pin) return;
 
@@ -111,7 +117,7 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
       top: targetScrollY,
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
     });
-  }, [activePinId, allPins]);
+  }, [activePinId, allPins, liveTab]);
 
   function syncMode() {
     post({ type: "CYATH_SET_AUDIO_MUTED", muted: isAudioMuted });
@@ -315,6 +321,10 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
     return !isWebUrl || formatPageLabel(p.pageUrl) === currentStagePageLabel;
   }), [allPins, currentStagePageLabel, deviceMode, isWebUrl]);
   const activePin = activeDevicePins.find((p) => p && p.id === activePinId);
+  const activePinPosition = liveTab
+    ? livePinPosition?.id === activePinId ? livePinPosition : undefined
+    : activePin;
+  const pendingPinPosition = pendingPinCoords?.display ?? pendingPinCoords;
 
   const syncPins = useCallback(() => {
     post({
@@ -352,7 +362,7 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
 
   const isFullMode = deviceMode === "full";
   const stageMinHeight = isWebUrl
-    ? previewSource ? `${frameHeight}px` : "100%"
+    ? liveTab ? "0" : previewSource ? `${frameHeight}px` : "100%"
     : project.assetType === "pdf"
       ? `${pdfHeight}px`
       : isFullMode
@@ -390,7 +400,7 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
                 <div className={`w-2 h-2 rounded-full ${isDay ? "bg-stone-300" : "bg-white/10"}`} />
               </div>
 
-              {isWebUrl && previewSource && (
+              {isWebUrl && previewSource && !liveTab && (
                 <div className={`flex items-center gap-0.5 ml-2 pl-2 border-l ${isDay ? "border-stone-300" : "border-white/10"}`}>
                   <button
                     onClick={handleNavBack}
@@ -449,6 +459,20 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
             </div>
 
             <span className={`shrink-0 text-xs ${isDay ? "text-stone-700" : "text-zinc-300"}`}>{visibleWidth ? `${visibleWidth} px` : ""}</span>
+            {isWebUrl && project.targetUrl.startsWith("https://") && (
+              <button type="button" aria-pressed={liveTab}
+                className={`rounded-md border px-2.5 py-2 text-sm ${isDay ? "border-stone-400 text-stone-900" : "border-white/25 text-white"}`}
+                onClick={() => {
+                  setPendingPinCoords(null);
+                  setLivePinPosition(null);
+                  onSelectPin(null);
+                  if (!liveTab) {
+                    setLocalPageUrl(project.targetUrl);
+                    onPageNavigated?.(project.targetUrl);
+                  }
+                  setLiveTab(!liveTab);
+                }}>{liveTab ? "Back to website preview" : "Share live tab"}</button>
+            )}
             {canComment && <button ref={addNoteRef} type="button"
               className={`rounded-md px-2.5 py-2 text-sm font-medium ${isDay ? "bg-stone-900 text-white" : "bg-white text-black"}`}
               onClick={() => {
@@ -471,7 +495,7 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
           <div
             ref={containerRef}
             className="relative w-full max-w-full overflow-x-hidden"
-            style={{ minHeight: isFullMode ? "100vh" : stageMinHeight }}
+            style={{ minHeight: isFullMode && !liveTab ? "100vh" : stageMinHeight }}
           >
             {project.assetType === "image" ? (
               <img
@@ -492,6 +516,26 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
                 style={{
                   height: `${pdfHeight}px`,
                   minHeight: `${pdfHeight}px`,
+                }}
+              />
+            ) : liveTab ? (
+              <LiveTabPreview
+                target={project.targetUrl}
+                canPin={canComment && interactionMode === "comment"}
+                pins={activeDevicePins}
+                activePinId={activePinId}
+                onDrop={({ xPercent, yPercent, domAnchor, viewportWidth, viewportHeight, scrollDepth, display }) => {
+                  if (!canComment || interactionMode !== "comment") return;
+                  onSelectPin(null);
+                  setPendingPinCoords({
+                    xPercent, yPercent, domAnchor, display, annotationType: "point",
+                    telemetry: captureClientTelemetry(deviceMode, viewportWidth, viewportHeight, scrollDepth),
+                  });
+                }}
+                onSelect={(id, position) => {
+                  setPendingPinCoords(null);
+                  setLivePinPosition({ id, ...position });
+                  onSelectPin(id);
                 }}
               />
             ) : previewSource ? (
@@ -625,11 +669,11 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
               </div>
             )}
 
-            {pendingPinCoords && pendingPinCoords.annotationType !== "box" && (
+            {pendingPinPosition && pendingPinCoords?.annotationType !== "box" && (
               <div
                 style={{
-                  left: `${pendingPinCoords.xPercent}%`,
-                  top: `${pendingPinCoords.yPercent}%`,
+                  left: `${pendingPinPosition.xPercent}%`,
+                  top: `${pendingPinPosition.yPercent}%`,
                 }}
                 className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none select-none z-30"
               >
@@ -640,10 +684,10 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
               </div>
             )}
 
-            {pendingPinCoords && (
+            {pendingPinPosition && (
               <PinPopover
-                xPercent={pendingPinCoords.xPercent}
-                yPercent={pendingPinCoords.yPercent}
+                xPercent={pendingPinPosition.xPercent}
+                yPercent={pendingPinPosition.yPercent}
                 isNew={true}
                 transcriptionReview={project.access?.canManage ? project.shareId : undefined}
                 theme={theme}
@@ -657,12 +701,12 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
               />
             )}
 
-            {activePin && (
+            {activePin && activePinPosition && (
               <PinPopover
                 key={activePin.id}
                 pin={activePin}
-                xPercent={activePin.xPercent}
-                yPercent={activePin.yPercent}
+                xPercent={activePinPosition.xPercent}
+                yPercent={activePinPosition.yPercent}
                 isNew={false}
                 canExport={project.access?.canManage}
                 theme={theme}
