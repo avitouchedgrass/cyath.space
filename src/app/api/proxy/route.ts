@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { managedHomepagePreview } from "@/lib/reviews/managed-preview";
 import { allowedPreviewUrl, fetchPreview, previewBoundary, PreviewUpstreamError, readPreviewBody } from "@/lib/reviews/upstream";
 
 function previewHeaders(contentType: string, appOrigin: string, sandbox: string) {
@@ -41,8 +42,9 @@ export async function GET(req: NextRequest) {
     let target: URL;
     try { target = new URL(raw); } catch { return failure(400); }
     if (!allowedPreviewUrl(target, appOrigin, req.nextUrl.origin)) return failure(403);
-    const { response, url } = await fetchPreview(target, appOrigin, req.nextUrl.origin,
-      req.headers.get("accept") || "text/html,*/*");
+    const managed = await managedHomepagePreview(target);
+    const { response, url } = managed ??
+      await fetchPreview(target, appOrigin, req.nextUrl.origin, req.headers.get("accept") || "text/html,*/*");
     if (!response.ok) {
       const retryAfter = response.status === 429 ? response.headers.get("retry-after") : null;
       await response.body?.cancel().catch(() => {});
@@ -766,7 +768,9 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar {
       html = `${injectedTags}\n${html}`;
     }
 
-    return new NextResponse(html, { headers });
+    return new NextResponse(html, {
+      headers: managed ? { ...headers, "X-Cyath-Preview-Source": "browser" } : headers,
+    });
   } catch (error) {
     return failure(502, error instanceof PreviewUpstreamError ? error.reason : "preview-processing");
   }
