@@ -407,7 +407,7 @@ export default function DashboardPage() {
                     type="text"
                     value={quickUrl}
                     onChange={(e) => setQuickUrl(e.target.value)}
-                    placeholder="Paste any live website URL to start review (e.g. preview.acmecorp.com)..."
+                    placeholder="Paste a website preview URL (e.g. studio.vercel.app)…"
                     className={`w-full bg-transparent text-sm outline-none font-sans ${
                       isDay
                         ? "text-stone-900 placeholder:text-stone-400"

@@ -49,7 +49,7 @@ export async function fetchPreview(target: URL, appOrigin: string, previewOrigin
         redirect: "manual",
         cache: "no-store",
         signal,
-        headers: { Accept: accept },
+        headers: { Accept: accept, "User-Agent": "Cyath Website Preview (+https://cyath.space)" },
       });
     } catch {
       throw new PreviewUpstreamError(signal.aborted ? "upstream-timeout" : "upstream-fetch");

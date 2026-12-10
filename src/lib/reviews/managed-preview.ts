@@ -5,6 +5,7 @@ import { PreviewUpstreamError, readPreviewBody } from "@/lib/reviews/upstream";
 interface PreviewBrowser {
   quickAction(action: "content", options: {
     url: string;
+    setExtraHTTPHeaders: Record<string, string>;
     gotoOptions: { waitUntil: "domcontentloaded"; timeout: number };
   }): Promise<Response>;
 }
@@ -20,7 +21,8 @@ export async function managedHomepagePreview(target: URL) {
   let response: Response;
   try {
     response = await browser.quickAction("content", {
-      url: googleHome,
+      url: `${googleHome}?hl=en`,
+      setExtraHTTPHeaders: { "Accept-Language": "en-US,en;q=0.9" },
       gotoOptions: { waitUntil: "domcontentloaded", timeout: 10_000 },
     });
   } catch {
