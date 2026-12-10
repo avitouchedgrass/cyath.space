@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { allowedPreviewUrl, fetchPreview, previewBoundary, readPreviewBody } from "@/lib/reviews/upstream";
+import { allowedPreviewUrl, fetchPreview, previewBoundary, PreviewUpstreamError, readPreviewBody } from "@/lib/reviews/upstream";
 
 function previewHeaders(contentType: string, appOrigin: string, sandbox: string) {
   return {
@@ -20,10 +20,10 @@ export async function GET(req: NextRequest) {
 
   const { appOrigin, sandbox } = boundary;
   const headers = previewHeaders("text/html; charset=utf-8", appOrigin, sandbox);
-  const failure = (status: number) => new NextResponse(
+  const failure = (status: number, reason?: string) => new NextResponse(
     '<!doctype html><title>Preview unavailable</title><body style="background:#09090b;color:#fff;font:16px system-ui;padding:2rem">' +
     '<h1>Preview unavailable</h1><p>Use Open original preview, or ask the studio for an accessible HTTPS preview or a PDF.</p>',
-    { status, headers },
+    { status, headers: reason ? { ...headers, "X-Cyath-Preview-Error": reason } : headers },
   );
 
   try {
@@ -35,8 +35,8 @@ export async function GET(req: NextRequest) {
     const { response, url } = await fetchPreview(target, appOrigin, req.nextUrl.origin,
       req.headers.get("accept") || "text/html,*/*");
     if (!response.ok) {
-      await response.body?.cancel();
-      return failure(502);
+      await response.body?.cancel().catch(() => {});
+      return failure(502, `upstream-http-${response.status}`);
     }
     const contentType = response.headers.get("content-type") || "application/octet-stream";
     const content = await readPreviewBody(response);
@@ -756,7 +756,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar {
     }
 
     return new NextResponse(html, { headers });
-  } catch {
-    return failure(502);
+  } catch (error) {
+    return failure(502, error instanceof PreviewUpstreamError ? error.reason : "preview-processing");
   }
 }

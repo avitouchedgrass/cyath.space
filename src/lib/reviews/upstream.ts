@@ -10,6 +10,12 @@ const defaultHosts = [
 const redirects = new Set([301, 302, 303, 307, 308]);
 const maxBody = 8 * 1024 * 1024;
 
+export class PreviewUpstreamError extends Error {
+  constructor(readonly reason: string) {
+    super(reason);
+  }
+}
+
 export function previewBoundary(request: Request) {
   const origin = requestOrigin(request);
   if (process.env.NODE_ENV === "development" && !configuredPreviewOrigin()) {
@@ -36,26 +42,31 @@ export function allowedPreviewUrl(url: URL, appOrigin: string, previewOrigin: st
 export async function fetchPreview(target: URL, appOrigin: string, previewOrigin: string, accept: string) {
   const signal = AbortSignal.timeout(10000);
   for (let count = 0; count <= 5; count++) {
-    if (!allowedPreviewUrl(target, appOrigin, previewOrigin)) throw new Error("Unsupported preview host.");
-    const response = await fetch(target, {
-      redirect: "manual",
-      cache: "no-store",
-      signal,
-      headers: { Accept: accept },
-    });
+    if (!allowedPreviewUrl(target, appOrigin, previewOrigin)) throw new PreviewUpstreamError("redirect-host");
+    let response: Response;
+    try {
+      response = await fetch(target, {
+        redirect: "manual",
+        cache: "no-store",
+        signal,
+        headers: { Accept: accept },
+      });
+    } catch {
+      throw new PreviewUpstreamError(signal.aborted ? "upstream-timeout" : "upstream-fetch");
+    }
     if (!redirects.has(response.status)) return { response, url: target };
-    await response.body?.cancel();
     const next = response.headers.get("location");
-    if (!next) throw new Error("The preview returned an invalid redirect.");
+    await response.body?.cancel();
+    if (!next) throw new PreviewUpstreamError("redirect-location");
     target = new URL(next, target);
   }
-  throw new Error("The preview redirected too many times.");
+  throw new PreviewUpstreamError("redirect-limit");
 }
 
 export async function readPreviewBody(response: Response) {
   if (Number(response.headers.get("content-length")) > maxBody) {
     await response.body?.cancel();
-    throw new Error("The preview is too large.");
+    throw new PreviewUpstreamError("body-too-large");
   }
   if (!response.body) return new Uint8Array();
   const reader = response.body.getReader();
@@ -68,7 +79,7 @@ export async function readPreviewBody(response: Response) {
       length += value.byteLength;
       if (length > maxBody) {
         await reader.cancel();
-        throw new Error("The preview is too large.");
+      throw new PreviewUpstreamError("body-too-large");
       }
       parts.push(value);
     }
