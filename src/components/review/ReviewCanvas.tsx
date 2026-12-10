@@ -224,8 +224,14 @@ export function ReviewCanvas({
         </div>}
         <label className="sr-only" htmlFor="review-viewport">Preview size</label>
         <select id="review-viewport" className={`${button} ${isDay ? "bg-[#FBF9F4]" : "bg-black"}`}
+          style={{ colorScheme: isDay ? "light" : "dark" }}
           value={activeDeviceMode} onChange={event => setActiveDeviceMode(event.target.value as DeviceMode)}>
-          {modes.map(mode => <option key={mode.id} value={mode.id}>{mode.label}</option>)}
+          {modes.map(mode => (
+            <option key={mode.id} value={mode.id}
+              className={isDay ? "bg-[#FBF9F4] text-stone-900" : "bg-zinc-900 text-white"}>
+              {mode.label}
+            </option>
+          ))}
         </select>
         {project.assetType === "url" && <button type="button" className={button} onClick={() => setMuted(value => !value)}
           aria-label={muted ? "Unmute preview" : "Mute preview"}>
