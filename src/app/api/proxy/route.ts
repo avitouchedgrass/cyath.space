@@ -20,10 +20,19 @@ export async function GET(req: NextRequest) {
 
   const { appOrigin, sandbox } = boundary;
   const headers = previewHeaders("text/html; charset=utf-8", appOrigin, sandbox);
-  const failure = (status: number, reason?: string) => new NextResponse(
+  const failure = (status: number, reason?: string, retryAfter?: string | null) => new NextResponse(
     '<!doctype html><title>Preview unavailable</title><body style="background:#09090b;color:#fff;font:16px system-ui;padding:2rem">' +
-    '<h1>Preview unavailable</h1><p>Use Open original preview, or ask the studio for an accessible HTTPS preview or a PDF.</p>',
-    { status, headers: reason ? { ...headers, "X-Cyath-Preview-Error": reason } : headers },
+    (status === 429
+      ? '<h1>The website is limiting preview requests</h1><p>Open the original website using the link above, or reload the preview later.</p>'
+      : '<h1>Preview unavailable</h1><p>Use Open original preview, or ask the studio for an accessible HTTPS preview or a PDF.</p>'),
+    {
+      status,
+      headers: {
+        ...headers,
+        ...(reason && { "X-Cyath-Preview-Error": reason }),
+        ...(retryAfter && { "Retry-After": retryAfter }),
+      },
+    },
   );
 
   try {
@@ -35,7 +44,9 @@ export async function GET(req: NextRequest) {
     const { response, url } = await fetchPreview(target, appOrigin, req.nextUrl.origin,
       req.headers.get("accept") || "text/html,*/*");
     if (!response.ok) {
+      const retryAfter = response.status === 429 ? response.headers.get("retry-after") : null;
       await response.body?.cancel().catch(() => {});
+      if (response.status === 429) return failure(429, "upstream-http-429", retryAfter);
       return failure(502, `upstream-http-${response.status}`);
     }
     const contentType = response.headers.get("content-type") || "application/octet-stream";
