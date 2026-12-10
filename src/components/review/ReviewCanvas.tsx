@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, MessageSquare, Moon, Share2, SunMedium, Volume2, VolumeX } from "lucide-react";
+import { CheckCircle2, MessageSquare, Moon, MousePointer2, Share2, SunMedium, Volume2, VolumeX } from "lucide-react";
 import { nanoid } from "nanoid";
 import { ApprovalModal } from "@/components/review/ApprovalModal";
 import { FeedbackSidebar } from "@/components/review/FeedbackSidebar";
@@ -165,6 +165,7 @@ export function ReviewCanvas({ shareId }: { shareId: string }) {
   const canComment = !project.isApproved;
   const showSidebar = activeDeviceMode !== "full";
   const button = `rounded-lg border px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 ${isDay ? "border-stone-300 hover:bg-stone-100" : "border-white/25 hover:bg-white/10"}`;
+  const activeTool = isDay ? "bg-stone-900 text-white" : "bg-white text-black";
   const sidebar = (
     <FeedbackSidebar project={project} activePinId={activePinId} activeDeviceMode={activeDeviceMode}
       currentPageUrl={currentPage || project.targetUrl} theme={theme} onSelectPin={selectPin}
@@ -195,37 +196,47 @@ export function ReviewCanvas({ shareId }: { shareId: string }) {
         </div>
       </header>
 
-      <div className="flex flex-wrap items-center gap-2 px-3 py-2">
-        {canComment && <div className="flex gap-1" aria-label="Review mode" role="group">
-          {(["browse", "comment"] as const).map(mode => (
-            <button key={mode} type="button" className={button} aria-pressed={interactionMode === mode}
-              onClick={() => setInteractionMode(mode)}>{mode === "browse" ? "Browse" : "Comment"}</button>
-          ))}
-        </div>}
-        <label className="sr-only" htmlFor="review-viewport">Preview size</label>
-        <select id="review-viewport" className={`${button} ${isDay ? "bg-[#FBF9F4]" : "bg-black"}`}
-          value={activeDeviceMode} onChange={event => setActiveDeviceMode(event.target.value as DeviceMode)}>
-          {modes.map(mode => <option key={mode.id} value={mode.id}>{mode.label}</option>)}
-        </select>
-        {project.assetType === "url" && <button type="button" className={button} onClick={() => setMuted(value => !value)}
-          aria-label={muted ? "Unmute preview" : "Mute preview"}>
-          {muted ? <VolumeX aria-hidden="true" className="h-4 w-4" /> : <Volume2 aria-hidden="true" className="h-4 w-4" />}
-        </button>}
-        {(loadError || actionError) && <p role="alert" className="basis-full text-sm text-red-500">{actionError || loadError}</p>}
+      <div className={`shrink-0 px-3 ${(loadError || actionError || status) ? "py-2" : ""}`}>
+        {(loadError || actionError) && <p role="alert" className="text-sm text-red-500">{actionError || loadError}</p>}
         <p role="status" className="text-sm">{status}</p>
       </div>
 
       <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
-        <ReviewStage project={project} deviceMode={activeDeviceMode} interactionMode={canComment ? interactionMode : "browse"}
-          activePinId={activePinId} clientAuthorName={reviewerName || (canManage ? "Studio" : "Guest Reviewer")}
-          currentPageUrl={currentPage || project.targetUrl} isAudioMuted={muted} theme={theme}
-          canComment={canComment} onPageNavigated={setCurrentPage} onSelectPin={selectPin}
-          onAddPin={addPin} onAddComment={canComment ? reply : undefined}
-          onToggleResolve={canManage && canComment ? resolve : undefined}
-          onDeletePin={canManage && canComment ? pinId => {
-            void change({ type: "deletePin", pinId }).then(() => setActivePinId(null))
-              .catch(error => setActionError(reviewErrorMessage(error)));
-          } : undefined} />
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <ReviewStage project={project} deviceMode={activeDeviceMode} interactionMode={canComment ? interactionMode : "browse"}
+            activePinId={activePinId} clientAuthorName={reviewerName || (canManage ? "Studio" : "Guest Reviewer")}
+            currentPageUrl={currentPage || project.targetUrl} isAudioMuted={muted} theme={theme}
+            canComment={canComment} onPageNavigated={setCurrentPage} onSelectPin={selectPin}
+            onAddPin={addPin} onAddComment={canComment ? reply : undefined}
+            onToggleResolve={canManage && canComment ? resolve : undefined}
+            onDeletePin={canManage && canComment ? pinId => {
+              void change({ type: "deletePin", pinId }).then(() => setActivePinId(null))
+                .catch(error => setActionError(reviewErrorMessage(error)));
+            } : undefined} />
+
+          <div className="flex shrink-0 justify-center px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1">
+            <div role="group" aria-label="Canvas controls" className={`flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-xl border p-1.5 shadow-lg ${isDay ? "border-stone-200 bg-white" : "border-white/15 bg-zinc-900"}`}>
+              {canComment && <div className="flex gap-1" aria-label="Review mode" role="group">
+                {(["browse", "comment"] as const).map(mode => (
+                  <button key={mode} type="button" className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium focus-visible:outline-2 ${interactionMode === mode ? activeTool : isDay ? "hover:bg-stone-100" : "hover:bg-white/10"}`} aria-pressed={interactionMode === mode}
+                    onClick={() => setInteractionMode(mode)}>
+                    {mode === "browse" ? <MousePointer2 aria-hidden="true" className="h-4 w-4" /> : <MessageSquare aria-hidden="true" className="h-4 w-4" />}
+                    {mode === "browse" ? "Browse" : "Comment"}
+                  </button>
+                ))}
+              </div>}
+              <label className="sr-only" htmlFor="review-viewport">Preview size</label>
+              <select id="review-viewport" className={`${button} ${isDay ? "bg-white [color-scheme:light]" : "bg-zinc-900 [color-scheme:dark]"}`}
+                value={activeDeviceMode} onChange={event => setActiveDeviceMode(event.target.value as DeviceMode)}>
+                {modes.map(mode => <option key={mode.id} value={mode.id}>{mode.label}</option>)}
+              </select>
+              {project.assetType === "url" && <button type="button" className={button} onClick={() => setMuted(value => !value)}
+                aria-label={muted ? "Unmute preview" : "Mute preview"}>
+                {muted ? <VolumeX aria-hidden="true" className="h-4 w-4" /> : <Volume2 aria-hidden="true" className="h-4 w-4" />}
+              </button>}
+            </div>
+          </div>
+        </div>
         {showSidebar && <div className="hidden h-full min-h-0 w-80 shrink-0 md:block xl:w-96">{sidebar}</div>}
       </div>
 

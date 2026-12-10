@@ -69,10 +69,6 @@ export default function ProPricingPage() {
         <div className="max-w-4xl w-full mx-auto px-6 pt-10 pb-20 space-y-10 flex-1">
           {/* Header & Bold Claim */}
           <div className="text-center max-w-2xl mx-auto space-y-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-mono border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 font-semibold">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              PRO UNLOCKED BY DEFAULT
-            </div>
             <h1
               className={`text-3xl sm:text-4xl lg:text-5xl font-serif font-medium tracking-tight leading-[1.15] ${isDay ? "text-stone-950" : "text-white"
                 }`}

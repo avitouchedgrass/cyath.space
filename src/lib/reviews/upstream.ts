@@ -6,7 +6,9 @@ import { requestOrigin } from "@/lib/request-origin";
 
 const defaultHosts = [
   "vercel.app", "webflow.io", "framer.website", "framer.app", "netlify.app",
+  "pages.dev", "github.io", "web.app", "firebaseapp.com",
 ];
+const publicHosts = new Set(["example.com", "instagram.com", "www.instagram.com", "google.com", "www.google.com"]);
 const redirects = new Set([301, 302, 303, 307, 308]);
 const maxBody = 8 * 1024 * 1024;
 
@@ -28,7 +30,7 @@ export function allowedPreviewUrl(url: URL, appOrigin: string, previewOrigin: st
       url.origin === appOrigin || url.origin === previewOrigin) return false;
   const configured = process.env.CYATH_PREVIEW_HOSTS?.split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
   const allowed = configured?.length ? configured : defaultHosts;
-  return host === "example.com" ||
+  return publicHosts.has(host) ||
     allowed.some(entry => entry.startsWith("*.") ? host.endsWith(entry.slice(1)) :
       host === entry || (defaultHosts.includes(entry) && host.endsWith(`.${entry}`)));
 }
@@ -41,7 +43,7 @@ export async function fetchPreview(target: URL, appOrigin: string, previewOrigin
       redirect: "manual",
       cache: "no-store",
       signal,
-      headers: { Accept: accept },
+      headers: { Accept: accept, "Accept-Language": "en-US,en;q=0.9" },
     });
     if (!redirects.has(response.status)) return { response, url: target };
     await response.body?.cancel();

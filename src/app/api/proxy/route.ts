@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
   const headers = previewHeaders("text/html; charset=utf-8", appOrigin, sandbox);
   const failure = (status: number) => new NextResponse(
     '<!doctype html><title>Preview unavailable</title><body style="background:#09090b;color:#fff;font:16px system-ui;padding:2rem">' +
-    '<h1>Preview unavailable</h1><p>Use Open original preview, or ask the studio for an accessible HTTPS preview or a PDF.</p>',
+    '<h1>Preview unavailable</h1><p>Use <strong>Open website</strong> above the canvas. You can still leave feedback with <strong>Add note</strong>.</p>',
     { status, headers },
   );
 

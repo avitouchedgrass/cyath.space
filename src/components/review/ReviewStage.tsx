@@ -450,7 +450,8 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
                     }`}
                   title="Open live site directly in new tab"
                 >
-                  <ExternalLink className="w-3 h-3" />
+                  <ExternalLink aria-hidden="true" className="mr-1 inline h-3 w-3" />
+                  <span className="text-xs">Open website</span>
                 </a>
               )}
             </div>
