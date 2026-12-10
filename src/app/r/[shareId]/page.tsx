@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { ReviewCanvas } from "@/components/review/ReviewCanvas";
 import type { Metadata } from "next";
-import { campaignDemoShareId, readCampaignAttribution } from "@/lib/campaign-attribution";
 
 export const metadata: Metadata = {
   title: "Review · Cyath",
@@ -9,32 +8,20 @@ export const metadata: Metadata = {
   referrer: "no-referrer",
 };
 
-const attributionKeys = ["utm_source", "utm_medium", "utm_campaign", "utm_content"] as const;
-
-type ReviewPageProps = {
+async function ReviewCanvasFetcher({
+  params,
+}: {
   params: Promise<{ shareId: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-};
-
-async function ReviewCanvasFetcher({ params, searchParams }: ReviewPageProps) {
+}) {
   const { shareId } = await params;
-  const incoming = await searchParams;
-  const signup = new URLSearchParams({ mode: "signup" });
-  for (const key of attributionKeys) {
-    const value = incoming[key];
-    if (typeof value === "string" && /^[a-z0-9_-]{1,80}$/i.test(value)) signup.set(key, value);
-  }
-  const signupHref = `/login?${signup}`;
-  if (shareId === campaignDemoShareId) return <ReviewCanvas shareId={shareId} signupHref={signupHref} />;
-  return (
-    <ReviewCanvas
-      shareId={shareId}
-      guestSignupHref={readCampaignAttribution(signup) ? signupHref : undefined}
-    />
-  );
+  return <ReviewCanvas shareId={shareId} />;
 }
 
-export default function ReviewPage({ params, searchParams }: ReviewPageProps) {
+export default function ReviewPage({
+  params,
+}: {
+  params: Promise<{ shareId: string }>;
+}) {
   return (
     <Suspense
       fallback={
@@ -46,7 +33,7 @@ export default function ReviewPage({ params, searchParams }: ReviewPageProps) {
         </div>
       }
     >
-      <ReviewCanvasFetcher params={params} searchParams={searchParams} />
+      <ReviewCanvasFetcher params={params} />
     </Suspense>
   );
 }

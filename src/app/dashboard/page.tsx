@@ -32,7 +32,6 @@ import {
 import { useReviewStore } from "@/store/useReviewStore";
 import { TesseractMark } from "@/components/common/Logo";
 import { createClient } from "@/lib/supabase/client";
-import { consumeGoogleSignup } from "@/lib/campaign-attribution";
 import type { User } from "@supabase/supabase-js";
 import { Project } from "@/types";
 import { ProjectPunchlistDrawer } from "@/components/dashboard/ProjectPunchlistDrawer";
@@ -73,6 +72,7 @@ export default function DashboardPage() {
     let isCancelled = false;
 
     const verifyAuth = async () => {
+      // 1. Check guest bypass
       const isGuest =
         typeof window !== "undefined" &&
         (localStorage.getItem("cyath_guest_session") === "true" ||
@@ -93,6 +93,7 @@ export default function DashboardPage() {
         return;
       }
 
+      // 2. Check cached session first for instant response
       const { data: { session } } = await supabase.auth.getSession();
       if (session?.user && !isCancelled) {
         setCurrentUser(session.user);
@@ -106,6 +107,7 @@ export default function DashboardPage() {
         return;
       }
 
+      // 3. Fallback to getUser() verification
       const { data: { user } } = await supabase.auth.getUser();
       if (user && !isCancelled) {
         setCurrentUser(user);
@@ -119,6 +121,7 @@ export default function DashboardPage() {
         return;
       }
 
+      // 4. Truly not authenticated: clear stale auth flags to prevent infinite redirect loops
       if (!isCancelled) {
         if (typeof window !== "undefined") {
           localStorage.removeItem("cyath_auth_active");
@@ -151,16 +154,6 @@ export default function DashboardPage() {
 
   const userProjects = projects;
   const canCreateNewCanvas = isUserPro || userProjects.length < 1;
-
-  useEffect(() => {
-    if (!currentUser || currentUser.id === "guest-user") return;
-    const source = consumeGoogleSignup({
-      provider: currentUser.app_metadata.provider,
-      createdAt: currentUser.created_at,
-      hasAttribution: Boolean(currentUser.user_metadata.utm_campaign),
-    });
-    if (source) void supabase.auth.updateUser({ data: source }).catch(() => {});
-  }, [currentUser, supabase]);
 
   useEffect(() => {
     if (!currentUser || currentUser.id === "guest-user") return;
@@ -292,6 +285,7 @@ export default function DashboardPage() {
 
   const getCanvasHref = (project: Project) => "/r/" + project.shareId;
 
+  // Total active notes across all user projects
   const totalNotesCount = useMemo(() => {
     return userProjects.reduce((acc, p) => {
       if (!p || !Array.isArray(p.pins)) return acc;
@@ -324,6 +318,7 @@ export default function DashboardPage() {
         isDay ? "bg-[#FBF9F4] text-[#1C1917]" : "bg-[#000000] text-white"
       }`}
     >
+      {/* Shared Persistent Left Sidebar */}
       <AppSidebar
         activeItem="projects"
         onNewReviewClick={() => {
@@ -339,10 +334,13 @@ export default function DashboardPage() {
         onChange={handleFileUpload}
       />
 
+      {/* Main Stream Area — Elevated with Harvey AI Inspired Spatial Structure */}
       <main className="flex-1 flex flex-col min-w-0 overflow-y-auto relative page-enter">
+        {/* Subtle Depth Background Lighting */}
         <div className="absolute top-0 inset-x-0 h-96 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-white/[0.04] via-transparent to-transparent pointer-events-none" />
 
         <div className="max-w-6xl w-full mx-auto px-6 py-8 space-y-8 flex-1 relative z-10">
+          {/* Workspace Title & Telemetry Header (Harvey AI Style) */}
           <div className={`flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-3 border-b ${
             isDay ? "border-stone-200" : "border-white/[0.08]"
           }`}>
@@ -357,6 +355,7 @@ export default function DashboardPage() {
               </h1>
             </div>
 
+            {/* Quick Monochrome Telemetry Badges & Alluring Upgrade Button */}
             <div className="flex flex-wrap items-center gap-2.5 font-mono text-xs">
               <span
                 className={`px-4 py-2 rounded-full border transition-colors ${
@@ -388,6 +387,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
+          {/* Elevated Intake Bar with StarBorder Travelling Starlight Animation */}
           <StarBorder
             id="tour-create-card"
             color={isDay ? "rgba(28, 25, 23, 0.45)" : "rgba(255, 255, 255, 0.85)"}
@@ -407,7 +407,7 @@ export default function DashboardPage() {
                     type="text"
                     value={quickUrl}
                     onChange={(e) => setQuickUrl(e.target.value)}
-                    placeholder="Paste a website preview URL (e.g. studio.vercel.app)…"
+                    placeholder="Paste any live website URL to start review (e.g. preview.acmecorp.com)..."
                     className={`w-full bg-transparent text-sm outline-none font-sans ${
                       isDay
                         ? "text-stone-900 placeholder:text-stone-400"
@@ -465,6 +465,7 @@ export default function DashboardPage() {
             {loadError && <button type="button" className="underline" onClick={() => setReloadProjects(value => value + 1)}>Reload reviews</button>}
           </div>}
 
+          {/* Search & Filter Strip */}
           <div
             id="tour-projects-section"
             className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2"
@@ -545,6 +546,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
+          {/* Card Format with Previews (Harvey AI Inspired) */}
           {filteredProjects.length === 0 ? (
             <div
               className={`border rounded-2xl p-14 text-center transition-colors ${
@@ -597,6 +599,7 @@ export default function DashboardPage() {
                         : "bg-[#0a0a0d] border-white/[0.12] hover:border-white/30 text-white shadow-black/60"
                     }`}
                   >
+                    {/* Top Window Bar */}
                     <div
                       className={`h-8 border-b px-3.5 flex items-center justify-between select-none ${
                         isDay ? "bg-stone-100/90 border-stone-200" : "bg-[#0d0d10] border-white/[0.08]"
@@ -611,6 +614,7 @@ export default function DashboardPage() {
                         </span>
                       </div>
 
+                      {/* Pure Monochrome Status Pills */}
                       <div>
                         {project.isApproved ? (
                           <span className="text-[9px] font-mono font-semibold px-2 py-0.5 rounded-full bg-white text-black flex items-center gap-1 shadow-sm">
@@ -630,6 +634,7 @@ export default function DashboardPage() {
                       </div>
                     </div>
 
+                    {/* Viewport Preview Stage (16:10 Aspect Ratio) */}
                     <Link
                       href={getCanvasHref(project)}
                       prefetch={true}
@@ -658,6 +663,7 @@ export default function DashboardPage() {
                         </div>
                       )}
 
+                      {/* Hover Overlay with Action Button */}
                       <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center backdrop-blur-xs">
                         <span className="px-3.5 py-1.5 rounded-full bg-white text-black font-mono text-xs font-semibold shadow-lg flex items-center gap-1.5 active:scale-[0.96] transition-transform">
                           <span>Open Review</span>
@@ -666,6 +672,7 @@ export default function DashboardPage() {
                       </div>
                     </Link>
 
+                    {/* Bottom Metadata & Controls */}
                     <div className="p-4 flex flex-col justify-between flex-1 gap-3">
                       <div>
                         <div className="flex items-center justify-between gap-2 mb-1">
@@ -678,6 +685,7 @@ export default function DashboardPage() {
                         </p>
                       </div>
 
+                      {/* Card Footer Toolbar */}
                       <div className={`flex items-center justify-between pt-3 border-t text-xs ${isDay ? "border-stone-200" : "border-white/[0.08]"}`}>
                         <div className="flex items-center gap-2">
                           <button
@@ -740,6 +748,7 @@ export default function DashboardPage() {
         </div>
       </main>
 
+      {/* Upgrade Modal for 1-Canvas Limit Enforcement */}
       {showUpgradeModal && (
         <StudioUpgradeModal
           theme={theme}
@@ -747,6 +756,7 @@ export default function DashboardPage() {
         />
       )}
 
+      {/* Project Punchlist Drawer */}
       {selectedPunchlistProject && (
         <ProjectPunchlistDrawer
           project={projects.find(project => project.shareId === selectedPunchlistProject.shareId) ?? null}
@@ -755,6 +765,7 @@ export default function DashboardPage() {
         />
       )}
 
+      {/* Firm Monogram Onboarding Modal */}
       {showOnboardingModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in">
           <div className="w-full max-w-sm rounded-2xl bg-[#0a0a0c] border border-white/15 p-6 shadow-2xl text-white">
@@ -785,6 +796,7 @@ export default function DashboardPage() {
         </div>
       )}
 
+      {/* Native Interactive Dashboard Walkthrough Guide */}
       <DashboardTour />
     </div>
   );

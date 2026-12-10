@@ -6,18 +6,36 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { CheckCircle2, ArrowRight, AlertCircle, Sun, Moon } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { CyathLogo } from "@/components/common/Logo";
-import { useTheme } from "@/lib/theme";
 import type { EmailOtpType } from "@supabase/supabase-js";
 
 function AuthConfirmContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const supabase = createClient();
-  const { theme, isDay, toggle: toggleTheme } = useTheme();
 
   const [status, setStatus] = useState<"verifying" | "success" | "error">("verifying");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [theme, setTheme] = useState<"night" | "day">("night");
+
+  // Sync theme
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("cyath_theme");
+      const active = saved === "day" || saved === "night" ? saved : "night";
+      setTheme(active);
+      document.documentElement.setAttribute("data-theme", active);
+    }
+  }, []);
+
+  const toggleTheme = () => {
+    const next = theme === "night" ? "day" : "night";
+    setTheme(next);
+    localStorage.setItem("cyath_theme", next);
+    if (typeof document !== "undefined") {
+      document.documentElement.setAttribute("data-theme", next);
+    }
+  };
 
   useEffect(() => {
     let isCancelled = false;
@@ -29,6 +47,7 @@ function AuthConfirmContent() {
         const code = searchParams.get("code");
         let verifiedEmail: string | null = null;
 
+        // 1. Verify OTP token_hash (Standard Supabase email confirmation)
         if (token_hash && type) {
           const { data, error } = await supabase.auth.verifyOtp({
             token_hash,
@@ -36,6 +55,7 @@ function AuthConfirmContent() {
           });
 
           if (error) {
+            // If already verified or token expired, check if we currently have a session
             const { data: sessionData } = await supabase.auth.getSession();
             if (sessionData.session?.user?.email) {
               verifiedEmail = sessionData.session.user.email;
@@ -45,7 +65,9 @@ function AuthConfirmContent() {
           } else if (data.user?.email) {
             verifiedEmail = data.user.email;
           }
-        } else if (code) {
+        }
+        // 2. Exchange PKCE code (if sent as code)
+        else if (code) {
           const { data, error } = await supabase.auth.exchangeCodeForSession(code);
           if (error) {
             const { data: sessionData } = await supabase.auth.getSession();
@@ -57,11 +79,14 @@ function AuthConfirmContent() {
           } else if (data.user?.email) {
             verifiedEmail = data.user.email;
           }
-        } else {
+        }
+        // 3. Check existing active session or URL hash fragment
+        else {
           const { data: sessionData } = await supabase.auth.getSession();
           if (sessionData.session?.user?.email) {
             verifiedEmail = sessionData.session.user.email;
           } else if (typeof window !== "undefined" && window.location.hash.includes("access_token")) {
+            // Supabase client auto-parses hash fragments on mount
             await new Promise((r) => setTimeout(r, 600));
             const { data: hashSession } = await supabase.auth.getSession();
             if (hashSession.session?.user?.email) {
@@ -76,22 +101,30 @@ function AuthConfirmContent() {
         setUserEmail(verifiedEmail || null);
         setStatus("success");
 
+        // Broadcast success to original window
         const payload = {
           type: "AUTH_VERIFIED",
           email: verifiedEmail || null,
           timestamp: Date.now(),
         };
 
+        // Channel A: BroadcastChannel (same browser tab-to-tab)
         try {
           const bc = new BroadcastChannel("cyath_auth_channel");
           bc.postMessage(payload);
           bc.close();
-        } catch {}
+        } catch {
+          // BroadcastChannel not available in older environments
+        }
 
+        // Channel B: LocalStorage storage event
         try {
           localStorage.setItem("cyath_auth_verified", JSON.stringify(payload));
-        } catch {}
+        } catch {
+          // ignore
+        }
 
+        // Channel C: Supabase Realtime broadcast (cross-device/cross-browser support)
         if (verifiedEmail) {
           try {
             const channelId = `auth_sync_${verifiedEmail.toLowerCase().replace(/[^a-z0-9]/g, "_")}`;
@@ -108,7 +141,9 @@ function AuthConfirmContent() {
                 }, 2000);
               }
             });
-          } catch {}
+          } catch {
+            // ignore
+          }
         }
       } catch (err: unknown) {
         if (isCancelled) return;
@@ -126,11 +161,14 @@ function AuthConfirmContent() {
     };
   }, [searchParams, supabase]);
 
+  const isDay = theme === "day";
+
   return (
     <div
       className={`relative min-h-screen w-full flex flex-col transition-colors duration-300 font-sans selection:bg-[#38BDF8]/20 ${isDay ? "bg-[#F5F3EC] text-[#1C1A18]" : "bg-[#141312] text-[#F3F1EC]"
         }`}
     >
+      {/* Precision Drafting Grid Pattern */}
       <div
         className="absolute inset-0 pointer-events-none opacity-40"
         style={{
@@ -141,6 +179,7 @@ function AuthConfirmContent() {
         }}
       />
 
+      {/* Top Header */}
       <header className="relative z-10 h-16 px-6 sm:px-12 flex items-center justify-between pointer-events-none">
         <div className="pointer-events-auto">
           <Link href="/">
@@ -162,6 +201,7 @@ function AuthConfirmContent() {
         </div>
       </header>
 
+      {/* Main Content Area */}
       <main className="relative z-10 flex-1 flex items-center justify-center p-6 sm:p-10">
         <div
           className={`w-full max-w-[440px] rounded-2xl border p-8 sm:p-10 text-center shadow-xl backdrop-blur-md transition-all ${isDay
@@ -179,7 +219,7 @@ function AuthConfirmContent() {
                 Verifying Studio Credentials
               </h2>
               <p className={`text-xs ${isDay ? "text-black/60" : "text-white/60"}`}>
-                Confirming session across windows...
+                Establishing cryptographic session across windows...
               </p>
             </div>
           )}
@@ -218,6 +258,7 @@ function AuthConfirmContent() {
                 </div>
               </div>
 
+              {/* Secondary Fallback Action */}
               <div className="pt-2">
                 <button
                   onClick={() => router.push("/dashboard")}

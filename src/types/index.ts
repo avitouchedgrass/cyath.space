@@ -74,7 +74,7 @@ export interface Project {
   approvedRevision?: number;
   revision?: number;
   nextPinNumber?: number;
-  access?: { canManage: boolean; canApprove: boolean; isGuest: boolean };
+  access?: { canManage: boolean; canApprove: boolean };
   createdAt: string;
   pins: Pin[];
 }

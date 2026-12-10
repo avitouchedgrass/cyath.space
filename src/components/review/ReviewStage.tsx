@@ -95,6 +95,7 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
   const allPins = project.pins;
   const { cursors, sendCursorPosition } = useLiveCursors(project.shareId, clientAuthorName);
 
+  // Auto-scroll viewport to pin when activePinId changes
   useEffect(() => {
     if (!activePinId || !scrollViewportRef.current || !containerRef.current) return;
     const pin = allPins.find((p) => p && p.id === activePinId);
@@ -118,6 +119,7 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
     post({ type: "CYATH_SET_MODE", mode: interactionMode });
   }
 
+  // Navigation handlers for proxy iframe staging site
   const handleNavBack = () => {
     if (iframeRef.current?.contentWindow) {
       try {
@@ -142,6 +144,7 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
     }
   };
 
+  // Listen to height, wheel, element pin, and navigation messages from proxy iframe bridge
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
       if (event.source !== iframeRef.current?.contentWindow || event.origin !== (previewOrigin ?? "null")) return;
@@ -206,6 +209,7 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
     post({ type: "CYATH_SET_MODE", mode: interactionMode });
   }, [interactionMode, isAudioMuted, post]);
 
+  // Compute frame container sizing based on deviceMode
   const getFrameWidthClass = () => {
     switch (deviceMode) {
       case "full":
@@ -303,6 +307,7 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
     setPendingPinCoords(null);
   };
 
+  // Strictly filter pins for the active device viewport AND current subpage
   const currentStagePageLabel = formatPageLabel(currentPageUrl);
   const activeDevicePins = useMemo(() => allPins.filter((p) => {
     if (!p) return false;
@@ -317,6 +322,7 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
   const activePin = activeDevicePins.find((p) => p && p.id === activePinId);
 
   const syncPins = useCallback(() => {
+    // The reviewed site needs pin geometry, never reviewer names, notes, or recordings.
     post({
       type: "CYATH_SYNC_PINS",
       pins: activeDevicePins.map(({ id, number, xPercent, yPercent, widthPercent, heightPercent, annotationType, status, domAnchor }) => ({
@@ -331,6 +337,7 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
   }, [activeDevicePins, activePinId, post]);
   useEffect(() => { syncPins(); }, [previewReady, syncPins]);
 
+  // Estimate PDF height so multi-page documents render continuously in stage scroll
   const pdfPageCount = React.useMemo(() => {
     if (project.assetType !== "pdf" || !project.targetUrl) return 1;
     try {
@@ -352,7 +359,7 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
 
   const isFullMode = deviceMode === "full";
   const stageMinHeight = isWebUrl
-    ? previewSource ? `${frameHeight}px` : "100%"
+    ? `${frameHeight}px`
     : project.assetType === "pdf"
       ? `${pdfHeight}px`
       : isFullMode
@@ -461,18 +468,19 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
           </div>
         </div>
 
+        {/* Viewport Frame Container with Scroll Anchoring & Animated Height Scaling */}
         <div
           ref={scrollViewportRef}
           onScroll={e => post({ type: "CYATH_PARENT_SCROLL", scrollTop: e.currentTarget.scrollTop })}
-          className={`relative min-h-0 w-full flex-1 overflow-y-auto overflow-x-hidden ${
-            isWebUrl && !previewSource ? (isDay ? "bg-stone-50" : "bg-[#0a0a0c]") : "bg-white"
-          } ${interactionMode === "comment" && (!isWebUrl || previewSource) ? "cursor-crosshair" : "cursor-default"}`}
+          className={`relative min-h-0 w-full flex-1 overflow-y-auto overflow-x-hidden bg-white ${interactionMode === "comment" ? "cursor-crosshair" : "cursor-default"}`}
         >
+          {/* Content Stage (Expands to full asset height, coordinate reference for sticky pins) */}
           <div
             ref={containerRef}
             className="relative w-full max-w-full overflow-x-hidden"
             style={{ minHeight: isFullMode ? "100vh" : stageMinHeight }}
           >
+            {/* Content renderer based on assetType */}
             {project.assetType === "image" ? (
               <img
                 src={project.targetUrl}
@@ -516,37 +524,13 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
                 allow="camera 'none'; microphone 'none'"
               />
             ) : (
-              <div className={`grid min-h-[20rem] place-items-center px-6 py-12 text-center ${
-                isDay ? "bg-stone-50 text-stone-900" : "bg-[#0a0a0c] text-white"
-              }`}>
-                <div className="max-w-sm space-y-3">
-                  <h2 className="font-semibold">Live preview unavailable</h2>
-                  <p className={`text-sm ${
-                    isDay ? "text-stone-600" : "text-zinc-400"
-                  }`}>
-                    Open the website in a new tab. To pin feedback to a specific spot,
-                    create an image review with a screenshot.
-                  </p>
-                  {currentPageUrl?.startsWith("https://") && (
-                    <a
-                      href={currentPageUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium ${
-                        isDay ? "bg-stone-900 text-white" : "bg-white text-black"
-                      }`}
-                    >
-                      Open original website
-                      <ExternalLink aria-hidden="true" className="size-4" />
-                    </a>
-                  )}
-                  {canComment && (
-                    <p className="text-sm">Select Add note to leave general feedback on this review.</p>
-                  )}
-                </div>
+              <div className="space-y-2 bg-[#0a0a0c] p-5 text-white">
+                <h2 className="font-semibold">Live preview unavailable</h2>
+                <p className="text-sm">Open the original site using the link above. You can still add a note here.</p>
               </div>
             )}
 
+            {/* Annotation Overlay Layer (Active on images & PDFs, web URLs use native DOM inspector) */}
             {!isWebUrl && (
               <div
                 onMouseDown={handleMouseDown}
@@ -558,6 +542,7 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
               />
             )}
 
+            {/* Live Dragging Box Preview (Images & PDFs) */}
             {!isWebUrl && drawingBox && (
               <div
                 style={{
@@ -570,6 +555,7 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
               />
             )}
 
+            {/* Live Collaborative Peer Cursors */}
             {Object.values(cursors).map((cursor) => (
               <div
                 key={cursor.id}
@@ -597,6 +583,7 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
               </div>
             ))}
 
+            {/* Active Pins & Boxes for static assets (web URLs render them inside the iframe DOM) */}
             {!isWebUrl && activeDevicePins.map((pin) => (
               <PinMarker
                 key={pin.id}
@@ -609,6 +596,7 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
               />
             ))}
 
+            {/* Pending Draft Marker: Area Box */}
             {pendingPinCoords && pendingPinCoords.annotationType === "box" && (
               <div
                 style={{
@@ -625,6 +613,7 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
               </div>
             )}
 
+            {/* Pending Draft Marker: Point Pin with Ultra High Contrast Dual Rings & Radar Ping */}
             {pendingPinCoords && pendingPinCoords.annotationType !== "box" && (
               <div
                 style={{
@@ -633,13 +622,16 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
                 }}
                 className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none select-none z-30"
               >
+                {/* Outer high-contrast radar ping */}
                 <div className="absolute inset-0 -m-1 rounded-full border border-black/80 ring-2 ring-white animate-ping opacity-60" />
+                {/* Solid Dual-Ring High-Contrast Pin Marker */}
                 <div className="relative w-6 h-6 rounded-full flex items-center justify-center font-mono font-bold text-xs bg-black text-white border-2 border-white shadow-[0_4px_14px_rgba(0,0,0,0.6)] ring-1 ring-black">
                   +
                 </div>
               </div>
             )}
 
+            {/* Pending New Pin Popover */}
             {pendingPinCoords && (
               <PinPopover
                 xPercent={pendingPinCoords.xPercent}
@@ -657,6 +649,7 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
               />
             )}
 
+            {/* Active Existing Pin Thread Popover */}
             {activePin && (
               <PinPopover
                 key={activePin.id}

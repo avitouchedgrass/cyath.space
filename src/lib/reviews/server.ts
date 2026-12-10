@@ -2,7 +2,6 @@ import "server-only";
 
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { nanoid } from "nanoid";
-import { campaignDemoShareId } from "@/lib/campaign-attribution";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { requestOrigin } from "@/lib/request-origin";
@@ -128,11 +127,8 @@ export function failure(error: unknown) {
   return json({ error: "The review service is unavailable. Please try again." }, 503);
 }
 
-const memoryCanvases = new Map<string, CanvasRow>();
-const memoryMcpKeys = new Map<string, string>();
-const memoryOwnerKeys = new Map<string, string>();
-
 export async function hasPro(ownerId: string) {
+  // Free Pro by default
   return true;
 }
 
@@ -142,23 +138,16 @@ export async function getActor(request: Request): Promise<Actor | null> {
     const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
     if (!tokenFormat.test(token)) throw new ReviewError(401, "Invalid Cyath API key.");
 
-    const d = digest(token);
-    const memoryOwner = memoryMcpKeys.get(d);
-    if (memoryOwner) return { id: memoryOwner, method: "mcp" };
-
-    try {
-      const { data, error } = await getAdminClient().from("review_mcp_keys")
-        .select("owner_id").eq("token_digest", d).maybeSingle();
-      if (!error && data && (await hasPro(data.owner_id))) {
-        return { id: data.owner_id, method: "mcp" };
-      }
-    } catch {}
-    throw new ReviewError(401, "Invalid or inactive Cyath API key.");
+    const { data, error } = await getAdminClient().from("review_mcp_keys")
+      .select("owner_id").eq("token_digest", digest(token)).maybeSingle();
+    if (error) throw new Error("Could not verify the API key.");
+    if (!data || !(await hasPro(data.owner_id))) throw new ReviewError(401, "Invalid or inactive Cyath API key.");
+    return { id: data.owner_id, method: "mcp" };
   }
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  return user ? { id: user.id, method: "session" } : null;
+  return user?.email_confirmed_at ? { id: user.id, method: "session" } : null;
 }
 
 export async function requireActor(request: Request, sessionOnly = false) {
@@ -179,24 +168,15 @@ export function requireSameOrigin(request: Request) {
 export async function rotateMcpKey(ownerId: string) {
   if (!(await hasPro(ownerId))) throw new ReviewError(403, "An active Pro subscription is required.");
   const key = `cyath_pro_${randomBytes(32).toString("base64url")}`;
-  const d = digest(key);
-  try {
-    const { error } = await getAdminClient().from("review_mcp_keys")
-      .upsert({ owner_id: ownerId, token_digest: d });
-    if (!error) return key;
-  } catch {}
-  memoryMcpKeys.set(d, ownerId);
-  memoryOwnerKeys.set(ownerId, d);
+  const { error } = await getAdminClient().from("review_mcp_keys")
+    .upsert({ owner_id: ownerId, token_digest: digest(key) });
+  if (error) throw new Error("Could not update the API key.");
   return key;
 }
 
 export async function revokeMcpKey(ownerId: string) {
-  const prev = memoryOwnerKeys.get(ownerId);
-  if (prev) memoryMcpKeys.delete(prev);
-  memoryOwnerKeys.delete(ownerId);
-  try {
-    await getAdminClient().from("review_mcp_keys").delete().eq("owner_id", ownerId);
-  } catch {}
+  const { error } = await getAdminClient().from("review_mcp_keys").delete().eq("owner_id", ownerId);
+  if (error) throw new Error("Could not revoke the API key.");
 }
 
 function isDocument(project: Project) {
@@ -211,7 +191,7 @@ function view(row: CanvasRow, actor: Actor | null, approval: string | null = nul
   delete project.ownerEmail;
   delete project.ownerId;
   if (isDocument(project)) project.pins = project.pins.map(pin => ({ ...pin, pageUrl: undefined }));
-  return { ...project, shareId: row.share_id, revision: row.revision, access: { canManage, canApprove, isGuest: !actor } };
+  return { ...project, shareId: row.share_id, revision: row.revision, access: { canManage, canApprove } };
 }
 
 function authorizeMachine(row: CanvasRow, actor: Actor | null) {
@@ -222,14 +202,11 @@ function authorizeMachine(row: CanvasRow, actor: Actor | null) {
 
 async function getCanvasRow(shareId: string): Promise<CanvasRow> {
   id(shareId, "review link");
-  try {
-    const { data, error } = await getAdminClient().from("review_canvases")
-      .select("*").eq("share_id", shareId).maybeSingle();
-    if (!error && data) return data as CanvasRow;
-  } catch {}
-  const memoryRow = memoryCanvases.get(shareId);
-  if (memoryRow) return memoryRow;
-  throw new ReviewError(404, "This review link is unavailable. Ask the studio for a new link.");
+  const { data, error } = await getAdminClient().from("review_canvases")
+    .select("*").eq("share_id", shareId).maybeSingle();
+  if (error) throw new Error("Could not load the review.");
+  if (!data) throw new ReviewError(404, "This review link is unavailable. Ask the studio for a new link.");
+  return data as CanvasRow;
 }
 
 export async function loadCanvas(shareId: string, actor: Actor | null, approval: string | null) {
@@ -239,19 +216,10 @@ export async function loadCanvas(shareId: string, actor: Actor | null, approval:
 }
 
 export async function listCanvases(actor: Actor) {
-  let dbRows: CanvasRow[] = [];
-  try {
-    const { data, error } = await getAdminClient().from("review_canvases")
-      .select("*").eq("owner_id", actor.id).neq("share_id", campaignDemoShareId).order("created_at", { ascending: false });
-    if (!error && Array.isArray(data)) {
-      dbRows = data as CanvasRow[];
-    }
-  } catch {}
-
-  const memRows = [...memoryCanvases.values()].filter(row => row.owner_id === actor.id && row.share_id !== campaignDemoShareId);
-  const seen = new Set(dbRows.map(r => r.share_id));
-  const combined = [...dbRows, ...memRows.filter(r => !seen.has(r.share_id))];
-  return combined.map(row => view(row, actor));
+  const { data, error } = await getAdminClient().from("review_canvases")
+    .select("*").eq("owner_id", actor.id).order("created_at", { ascending: false });
+  if (error) throw new Error("Could not list the studio reviews.");
+  return (data as CanvasRow[]).map(row => view(row, actor));
 }
 
 export async function createCanvas(input: Record<string, unknown>, actor: Actor) {
@@ -275,15 +243,6 @@ export async function createCanvas(input: Record<string, unknown>, actor: Actor)
     pins: [],
   };
 
-  const canvasRow: CanvasRow = {
-    share_id: shareId,
-    owner_id: actor.id,
-    project,
-    revision: 1,
-    approval_digest: null,
-    approval_expires_at: null,
-  };
-
   try {
     await getAdminClient().from("review_entitlements").upsert({
       owner_id: actor.id,
@@ -291,33 +250,14 @@ export async function createCanvas(input: Record<string, unknown>, actor: Actor)
     });
   } catch {}
 
-  try {
-    const { data, error } = await getAdminClient().rpc("create_review_canvas", {
-      p_share_id: shareId,
-      p_owner_id: actor.id,
-      p_request_id: input.requestId === undefined ? null : id(input.requestId, "request ID"),
-      p_project: project,
-    });
-    if (!error && data) {
-      return view(data as CanvasRow, actor);
-    }
-  } catch {}
-
-  try {
-    const { data, error } = await getAdminClient().from("review_canvases")
-      .insert({
-        share_id: shareId,
-        owner_id: actor.id,
-        request_id: input.requestId === undefined ? null : id(input.requestId, "request ID"),
-        project,
-      }).select("*").maybeSingle();
-    if (!error && data) {
-      return view(data as CanvasRow, actor);
-    }
-  } catch {}
-
-  memoryCanvases.set(shareId, canvasRow);
-  return view(canvasRow, actor);
+  const { data, error } = await getAdminClient().rpc("create_review_canvas", {
+    p_share_id: shareId,
+    p_owner_id: actor.id,
+    p_request_id: input.requestId === undefined ? null : id(input.requestId, "request ID"),
+    p_project: project,
+  });
+  if (error || !data) throw new Error("Could not save the new review.");
+  return view(data as CanvasRow, actor);
 }
 
 function domAnchor(value: unknown): DomAnchor | undefined {
@@ -476,17 +416,6 @@ export async function changeCanvas(shareId: string, action: Record<string, unkno
         throw new ReviewError(400, "Unknown review change.");
     }
 
-    if (memoryCanvases.has(shareId)) {
-      const updatedRow: CanvasRow = {
-        ...row,
-        ...update,
-        project,
-        revision: row.revision + 1,
-      };
-      memoryCanvases.set(shareId, updatedRow);
-      return { project: view(updatedRow, actor, approval), approvalToken };
-    }
-
     const { data, error } = await client.from("review_canvases")
       .update({ ...update, project }).eq("share_id", shareId).eq("revision", row.revision).select("*").maybeSingle();
     if (error) throw new Error("Could not save the review change.");
@@ -496,11 +425,8 @@ export async function changeCanvas(shareId: string, action: Record<string, unkno
 }
 
 export async function deleteCanvas(shareId: string, actor: Actor) {
-  const cleanId = id(shareId, "review link");
-  if (cleanId === campaignDemoShareId) throw new ReviewError(409, "The public demo is maintained separately from studio reviews.");
-  memoryCanvases.delete(cleanId);
-  try {
-    await getAdminClient().from("review_canvases").delete()
-      .eq("share_id", cleanId).eq("owner_id", actor.id);
-  } catch {}
+  const { data, error } = await getAdminClient().from("review_canvases").delete()
+    .eq("share_id", id(shareId, "review link")).eq("owner_id", actor.id).select("share_id").maybeSingle();
+  if (error) throw new Error("Could not delete the review.");
+  if (!data) throw new ReviewError(404, "This review could not be found.");
 }

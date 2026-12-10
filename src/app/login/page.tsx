@@ -1,8 +1,8 @@
 "use client";
 
-import React, { Suspense, useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   Mail,
   Lock,
@@ -17,111 +17,166 @@ import {
   Moon,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { readCampaignAttribution, rememberGoogleSignup } from "@/lib/campaign-attribution";
 import { CyathLogo } from "@/components/common/Logo";
 import { AuthTesseractCanvas } from "@/components/auth/AuthTesseractCanvas";
-import { useTheme } from "@/lib/theme";
 
 export default function LoginPage() {
-  return <Suspense><LoginForm /></Suspense>;
-}
-
-function LoginForm() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const supabase = createClient();
-  const { theme, isDay, toggle: toggleTheme } = useTheme();
 
-  const [mode, setMode] = useState<"signin" | "signup">(searchParams.get("mode") === "signup" ? "signup" : "signin");
+  const [theme, setTheme] = useState<"night" | "day">("night");
+  const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
+  // Cross-Window Email Verification Synchronization State
   const [awaitingEmail, setAwaitingEmail] = useState<string | null>(null);
   const [verifiedSuccess, setVerifiedSuccess] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
 
+  // Cooldown timer for resending email
   useEffect(() => {
     if (resendCooldown <= 0) return;
-    const timer = setInterval(() => {
+    const t = setInterval(() => {
       setResendCooldown((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
-    return () => clearInterval(timer);
+    return () => clearInterval(t);
   }, [resendCooldown]);
 
+  // Sync theme with URL param or localStorage (set by landing page)
   useEffect(() => {
-    if (typeof window !== "undefined" && localStorage.getItem("cyath_guest_session") === "true") {
-      router.replace("/dashboard");
-      return;
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const urlTheme = params.get("theme");
+      let active: "day" | "night" = "night";
+      if (urlTheme === "day" || urlTheme === "night") {
+        active = urlTheme;
+      } else {
+        const saved = localStorage.getItem("cyath_theme");
+        if (saved === "day" || saved === "night") {
+          active = saved;
+        }
+      }
+      setTheme(active);
+      document.documentElement.setAttribute("data-theme", active);
+    }
+  }, []);
+
+  const toggleTheme = () => {
+    const next = theme === "night" ? "day" : "night";
+    setTheme(next);
+    localStorage.setItem("cyath_theme", next);
+    if (typeof document !== "undefined") {
+      document.documentElement.setAttribute("data-theme", next);
+    }
+  };
+
+  useEffect(() => {
+    // 1. If explicit guest session is active, allow direct access
+    if (typeof window !== "undefined") {
+      const isGuest = localStorage.getItem("cyath_guest_session") === "true";
+      if (isGuest) {
+        router.replace("/dashboard");
+        return;
+      }
     }
 
+    // 2. Validate session against Supabase before navigating
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user) {
-        try { localStorage.setItem("cyath_auth_active", "true"); } catch {}
+        try { localStorage.setItem("cyath_auth_active", "true"); } catch { }
         router.replace("/dashboard");
       } else {
-        try { localStorage.removeItem("cyath_auth_active"); } catch {}
+        // Clear stale flags to prevent any ping-pong redirect loop
+        try {
+          localStorage.removeItem("cyath_auth_active");
+        } catch { }
       }
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_IN" && session?.user) {
-        try { localStorage.setItem("cyath_auth_active", "true"); } catch {}
+        try { localStorage.setItem("cyath_auth_active", "true"); } catch { }
         router.replace("/dashboard");
       } else if (event === "SIGNED_OUT") {
         try {
           localStorage.removeItem("cyath_auth_active");
           localStorage.removeItem("cyath_guest_session");
-        } catch {}
+        } catch { }
       }
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      subscription.unsubscribe();
+    };
   }, [router, supabase]);
 
+  // Active Cross-Window / Cross-Device Listener for Email Verification
   useEffect(() => {
     if (!awaitingEmail) return;
 
-    let resolved = false;
+    let isDone = false;
+
     const handleVerified = () => {
-      if (resolved) return;
-      resolved = true;
+      if (isDone) return;
+      isDone = true;
       setVerifiedSuccess(true);
       setTimeout(() => {
-        try { localStorage.setItem("cyath_auth_active", "true"); } catch {}
+        try { localStorage.setItem("cyath_auth_active", "true"); } catch { }
         router.push("/dashboard");
         router.refresh();
       }, 1200);
     };
 
+    // 1. BroadcastChannel (Same Browser Tab-to-Tab Instant Sync)
     let bc: BroadcastChannel | null = null;
     try {
       bc = new BroadcastChannel("cyath_auth_channel");
       bc.onmessage = (event) => {
-        if (event.data?.type === "AUTH_VERIFIED") handleVerified();
+        if (event.data?.type === "AUTH_VERIFIED") {
+          handleVerified();
+        }
       };
-    } catch {}
+    } catch {
+      // BroadcastChannel unsupported in older contexts
+    }
 
+    // 2. Storage Event (Cross-Tab LocalStorage Event)
     const onStorage = (e: StorageEvent) => {
-      if (e.key === "cyath_auth_verified") handleVerified();
+      if (e.key === "cyath_auth_verified") {
+        handleVerified();
+      }
     };
     window.addEventListener("storage", onStorage);
 
+    // 3. Supabase Realtime Broadcast (Cross-Browser & Cross-Device like Mobile to Desktop)
     const cleanEmail = awaitingEmail.toLowerCase().replace(/[^a-z0-9]/g, "_");
-    const syncChannel = supabase.channel(`auth_sync_${cleanEmail}`);
+    const channelId = `auth_sync_${cleanEmail}`;
+    const syncChannel = supabase.channel(channelId);
     syncChannel
-      .on("broadcast", { event: "verified" }, () => handleVerified())
+      .on("broadcast", { event: "verified" }, () => {
+        handleVerified();
+      })
       .subscribe();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_IN" || session) handleVerified();
+    // 4. Supabase Auth State Change Listener
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_IN" || session) {
+        handleVerified();
+      }
     });
 
+    // 5. Gentle Periodic Session Polling (fallback every 3.5s)
     const pollTimer = setInterval(async () => {
       const { data } = await supabase.auth.getSession();
-      if (data.session) handleVerified();
+      if (data.session) {
+        handleVerified();
+      }
     }, 3500);
 
     return () => {
@@ -194,7 +249,6 @@ function LoginForm() {
           password,
           options: {
             emailRedirectTo: `${origin}/auth/confirm?email=${encodeURIComponent(email.trim())}`,
-            data: readCampaignAttribution(searchParams),
           },
         });
 
@@ -227,7 +281,6 @@ function LoginForm() {
   const handleGoogleSignIn = async () => {
     setErrorMsg(null);
     try {
-      rememberGoogleSignup(readCampaignAttribution(searchParams));
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
@@ -235,11 +288,9 @@ function LoginForm() {
         },
       });
       if (error) {
-        rememberGoogleSignup(undefined);
         setErrorMsg(error.message);
       }
     } catch (err: unknown) {
-      rememberGoogleSignup(undefined);
       if (err instanceof Error) {
         setErrorMsg(err.message);
       } else {
@@ -272,6 +323,8 @@ function LoginForm() {
     }
   };
 
+  const isDay = theme === "day";
+
   return (
     <div
       className={`min-h-screen relative flex flex-col justify-between selection:bg-[#F59E0B] selection:text-[#09090B] overflow-x-hidden ${isDay ? "bg-[#F5F3EC] text-[#1C1A18]" : "bg-black text-[#FAFAFA]"
@@ -280,10 +333,12 @@ function LoginForm() {
         fontFamily: "'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif",
       }}
     >
+      {/* 1. Full-screen 3D Halftone Dither Canvas (Zero text over dither, fading to plain bg on right) */}
       <div className="fixed inset-0 z-0 pointer-events-auto">
         <AuthTesseractCanvas theme={theme} />
       </div>
 
+      {/* 2. Top Header Bar */}
       <header className="relative z-20 h-16 px-6 sm:px-12 flex items-center justify-between pointer-events-none">
         <div className="pointer-events-auto">
           <Link href="/">
@@ -292,6 +347,7 @@ function LoginForm() {
         </div>
 
         <div className="flex items-center gap-3 pointer-events-auto">
+          {/* Day / Night Toggle (Synchronized with landing page) */}
           <button
             onClick={toggleTheme}
             title={`Switch to ${isDay ? "Night" : "Day"} mode`}
@@ -303,6 +359,7 @@ function LoginForm() {
             {isDay ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
 
+          {/* Simple "X" Close Button */}
           <Link
             href="/"
             title="Close"
@@ -316,6 +373,7 @@ function LoginForm() {
         </div>
       </header>
 
+      {/* 3. Main Body: Card shifted further left, with generous solid-background buffer avoiding dither */}
       <main className="relative z-10 flex-1 flex items-center justify-center lg:justify-end px-6 sm:px-12 lg:pr-72 xl:pr-80 py-8 pointer-events-none">
         <div
           className={`w-full max-w-md rounded-2xl p-7 sm:p-9 transition-all shadow-2xl pointer-events-auto ${isDay
@@ -367,6 +425,7 @@ function LoginForm() {
                   {awaitingEmail}
                 </div>
 
+                {/* Real-time synchronization signal card */}
                 <div
                   className={`p-4 rounded-xl border space-y-1.5 text-left ${isDay ? "bg-white/60 border-black/10" : "bg-black/30 border-white/10"
                     }`}
@@ -428,6 +487,7 @@ function LoginForm() {
             )
           ) : (
             <>
+              {/* Terminal Title (No eyebrows, no screws) */}
               <div className="mb-6">
                 <h1
                   className="text-[28px] sm:text-[30px] font-normal tracking-[-0.02em] leading-tight mb-2"
@@ -438,10 +498,11 @@ function LoginForm() {
                 <p className={`text-xs ${isDay ? "text-zinc-600" : "text-zinc-400"}`}>
                   {mode === "signin"
                     ? "Access your reviews, punchlists, and client sign-offs."
-                    : "Create a free review link and collect feedback directly on your work."}
+                    : "Start free on your current project. Upgrade only when handling multiple rollouts."}
                 </p>
               </div>
 
+              {/* Segmented Mode Selector */}
               <div
                 className={`grid grid-cols-2 p-1 rounded-xl border mb-5 text-xs font-medium ${isDay ? "bg-[#DFD9CB] border-black/10" : "bg-black border-white/10"
                   }`}
@@ -484,6 +545,7 @@ function LoginForm() {
                 </button>
               </div>
 
+              {/* Google OAuth Bar */}
               <button
                 type="button"
                 onClick={handleGoogleSignIn}
@@ -513,6 +575,7 @@ function LoginForm() {
                 <span>Continue with Google</span>
               </button>
 
+              {/* Divider */}
               <div className="relative my-4 flex items-center justify-center">
                 <div className={`w-full border-t ${isDay ? "border-black/10" : "border-white/10"}`} />
                 <span
@@ -523,6 +586,7 @@ function LoginForm() {
                 </span>
               </div>
 
+              {/* Error & Info Feedback */}
               {errorMsg && (
                 <div className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-xs flex items-start gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -537,6 +601,7 @@ function LoginForm() {
                 </div>
               )}
 
+              {/* Form */}
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
                   <label className="block text-[11px] font-mono font-medium mb-1.5 uppercase tracking-wider text-zinc-400">
@@ -598,6 +663,7 @@ function LoginForm() {
                 </button>
               </form>
 
+              {/* Footer switcher note / Forgot Password */}
               <div className="mt-5 text-center">
                 {mode === "signin" ? (
                   <button
@@ -648,6 +714,7 @@ function LoginForm() {
         </div>
       </main>
 
+      {/* 4. Minimal Footer */}
       <footer className="relative z-10 h-10 px-6 sm:px-12 flex items-center justify-end text-[10px] font-mono text-zinc-500 pointer-events-none">
         <span>© 2026 Cyath. All rights reserved.</span>
       </footer>

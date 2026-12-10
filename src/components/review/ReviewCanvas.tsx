@@ -20,17 +20,8 @@ const modes: { id: DeviceMode; label: string }[] = [
   { id: "mobile", label: "Mobile" },
   { id: "full", label: "Full width" },
 ];
-const defaultGuestSignupHref = "/login?mode=signup&utm_campaign=dec15&utm_source=guest_review";
 
-export function ReviewCanvas({
-  shareId,
-  signupHref,
-  guestSignupHref = defaultGuestSignupHref,
-}: {
-  shareId: string;
-  signupHref?: string;
-  guestSignupHref?: string;
-}) {
+export function ReviewCanvas({ shareId }: { shareId: string }) {
   const [approval, setApproval] = useState<string>();
   const { theme, isDay, toggle: toggleTheme } = useTheme();
   const {
@@ -40,7 +31,6 @@ export function ReviewCanvas({
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
   const [status, setStatus] = useState("");
-  const [guestPinShareId, setGuestPinShareId] = useState<string>();
   const [retry, setRetry] = useState(0);
   const [currentPage, setCurrentPage] = useState("");
   const [showApproval, setShowApproval] = useState(false);
@@ -115,13 +105,8 @@ export function ReviewCanvas({
   ) {
     const id = requestId ?? nanoid();
     if (!telemetry) throw new Error("The preview is still loading. Try again once it is ready.");
-    const { project: saved } = await change({ type: "addPin", id, x, y, content, name, pageUrl, width, height, anchor, audioUrl, audioDuration, telemetry });
-    if (saved.access?.isGuest) setGuestPinShareId(saved.shareId);
-    try {
-      sessionStorage.setItem("cyath_reviewer_name", name);
-    } catch {
-      // A saved pin remains successful when browser storage is unavailable.
-    }
+    await change({ type: "addPin", id, x, y, content, name, pageUrl, width, height, anchor, audioUrl, audioDuration, telemetry });
+    sessionStorage.setItem("cyath_reviewer_name", name);
     setReviewerName(name);
     setActivePinId(id);
     setStatus("Feedback saved.");
@@ -176,7 +161,7 @@ export function ReviewCanvas({
     );
   }
 
-  const { canManage, canApprove, isGuest } = project.access ?? { canManage: false, canApprove: false, isGuest: false };
+  const { canManage, canApprove } = project.access ?? { canManage: false, canApprove: false };
   const canComment = !project.isApproved;
   const showSidebar = activeDeviceMode !== "full";
   const button = `rounded-lg border px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 ${isDay ? "border-stone-300 hover:bg-stone-100" : "border-white/25 hover:bg-white/10"}`;
@@ -194,11 +179,6 @@ export function ReviewCanvas({
           <h1 className="font-serif text-lg [overflow-wrap:anywhere]">{project.title}</h1>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          {signupHref && !canManage && (
-            <Link href={signupHref} className={`${button} ${isDay ? "bg-stone-900 text-white hover:bg-stone-700" : "bg-white text-black hover:bg-stone-200"}`}>
-              Start your own free review
-            </Link>
-          )}
           <button type="button" className={`${button} ${showSidebar ? "md:hidden" : ""}`} onClick={() => setShowNotes(true)}>
             <MessageSquare aria-hidden="true" className="mr-1 inline h-4 w-4" /> Notes ({project.pins.length})
           </button>
@@ -224,14 +204,8 @@ export function ReviewCanvas({
         </div>}
         <label className="sr-only" htmlFor="review-viewport">Preview size</label>
         <select id="review-viewport" className={`${button} ${isDay ? "bg-[#FBF9F4]" : "bg-black"}`}
-          style={{ colorScheme: isDay ? "light" : "dark" }}
           value={activeDeviceMode} onChange={event => setActiveDeviceMode(event.target.value as DeviceMode)}>
-          {modes.map(mode => (
-            <option key={mode.id} value={mode.id}
-              className={isDay ? "bg-[#FBF9F4] text-stone-900" : "bg-zinc-900 text-white"}>
-              {mode.label}
-            </option>
-          ))}
+          {modes.map(mode => <option key={mode.id} value={mode.id}>{mode.label}</option>)}
         </select>
         {project.assetType === "url" && <button type="button" className={button} onClick={() => setMuted(value => !value)}
           aria-label={muted ? "Unmute preview" : "Mute preview"}>
@@ -239,11 +213,6 @@ export function ReviewCanvas({
         </button>}
         {(loadError || actionError) && <p role="alert" className="basis-full text-sm text-red-500">{actionError || loadError}</p>}
         <p role="status" className="text-sm">{status}</p>
-        {!signupHref && isGuest && guestPinShareId === shareId && (
-          <Link href={guestSignupHref} className="text-sm font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">
-            Start your own free review
-          </Link>
-        )}
       </div>
 
       <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">

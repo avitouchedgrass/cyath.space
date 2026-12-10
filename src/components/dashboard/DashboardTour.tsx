@@ -85,6 +85,7 @@ export function DashboardTour() {
     if (el) {
       const rect = el.getBoundingClientRect();
       setTargetRect(rect);
+      // Smoothly scroll target element into viewport if outside
       if (rect.top < 40 || rect.bottom > window.innerHeight - 40) {
         el.scrollIntoView({ behavior: "smooth", block: "center" });
       }
@@ -101,6 +102,7 @@ export function DashboardTour() {
 
     window.addEventListener("cyath-open-tour", handleOpen);
 
+    // Auto-check for startTour query param
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       if (params.get("startTour") === "1") {
@@ -132,6 +134,7 @@ export function DashboardTour() {
     };
   }, [isOpen, stepIndex, updateTargetRect]);
 
+  // Keyboard navigation
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -174,6 +177,7 @@ export function DashboardTour() {
 
   if (!isOpen) return null;
 
+  // Adaptive Card Positioning with Collision Flipping and Viewport Clamping
   const cardWidth = 400;
   const cardHeight = cardRef.current?.offsetHeight || 260;
   let cardStyle: React.CSSProperties = {};
@@ -191,6 +195,7 @@ export function DashboardTour() {
   } else if (currentStep.placement === "bottom") {
     const left = Math.max(16, Math.min(window.innerWidth - cardWidth - 16, targetRect.left + (targetRect.width - cardWidth) / 2));
     
+    // Check if bottom fits; if targetRect.bottom + cardHeight + 24 > window.innerHeight, flip to top
     const fitsBelow = targetRect.bottom + cardHeight + 24 <= window.innerHeight;
     const fitsAbove = targetRect.top - cardHeight - 24 >= 0;
 
@@ -232,6 +237,7 @@ export function DashboardTour() {
 
   return (
     <div className="fixed inset-0 z-[99990] overflow-hidden select-none animate-in fade-in duration-200">
+      {/* Dark Ambient Spotlight Mask Overlay */}
       <svg className="fixed inset-0 w-full h-full pointer-events-none z-[99991]">
         <defs>
           <mask id="cyath-tour-mask">
@@ -258,6 +264,7 @@ export function DashboardTour() {
         />
       </svg>
 
+      {/* Target Element High-Contrast Spotlight Ring */}
       {targetRect && (
         <div
           style={{
@@ -275,6 +282,7 @@ export function DashboardTour() {
         />
       )}
 
+      {/* Interactive Floating Tour Card */}
       <div
         ref={cardRef}
         style={cardStyle}
@@ -285,6 +293,7 @@ export function DashboardTour() {
             : "bg-[#0c0c0e]/98 border-white/20 text-white shadow-[0_25px_60px_rgba(0,0,0,0.9)]"
         }`}
       >
+        {/* Top Header Row */}
         <div className="flex items-center justify-between pb-3 mb-3 border-b border-white/[0.08]">
           <div className="flex items-center gap-2">
             <TesseractMark size={18} className={isDay ? "text-stone-900" : "text-white"} />
@@ -313,6 +322,7 @@ export function DashboardTour() {
           </div>
         </div>
 
+        {/* Content Body */}
         <div className="space-y-2 mb-6">
           <h3 className="font-sans font-bold text-base tracking-tight">
             {currentStep.title}
@@ -322,6 +332,7 @@ export function DashboardTour() {
           </p>
         </div>
 
+        {/* Action Controls */}
         <div className="flex items-center justify-between pt-1">
           <button
             onClick={closeTour}

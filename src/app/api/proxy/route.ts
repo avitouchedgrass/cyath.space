@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { managedHomepagePreview } from "@/lib/reviews/managed-preview";
-import { allowedPreviewUrl, fetchPreview, previewBoundary, PreviewUpstreamError, readPreviewBody } from "@/lib/reviews/upstream";
+import { allowedPreviewUrl, fetchPreview, previewBoundary, readPreviewBody } from "@/lib/reviews/upstream";
 
 function previewHeaders(contentType: string, appOrigin: string, sandbox: string) {
   return {
@@ -21,19 +20,10 @@ export async function GET(req: NextRequest) {
 
   const { appOrigin, sandbox } = boundary;
   const headers = previewHeaders("text/html; charset=utf-8", appOrigin, sandbox);
-  const failure = (status: number, reason?: string, retryAfter?: string | null) => new NextResponse(
+  const failure = (status: number) => new NextResponse(
     '<!doctype html><title>Preview unavailable</title><body style="background:#09090b;color:#fff;font:16px system-ui;padding:2rem">' +
-    (status === 429
-      ? '<h1>The website is limiting preview requests</h1><p>Open the original website using the link above, or reload the preview later.</p>'
-      : '<h1>Preview unavailable</h1><p>Use Open original preview, or ask the studio for an accessible HTTPS preview or a PDF.</p>'),
-    {
-      status,
-      headers: {
-        ...headers,
-        ...(reason && { "X-Cyath-Preview-Error": reason }),
-        ...(retryAfter && { "Retry-After": retryAfter }),
-      },
-    },
+    '<h1>Preview unavailable</h1><p>Use Open original preview, or ask the studio for an accessible HTTPS preview or a PDF.</p>',
+    { status, headers },
   );
 
   try {
@@ -42,14 +32,11 @@ export async function GET(req: NextRequest) {
     let target: URL;
     try { target = new URL(raw); } catch { return failure(400); }
     if (!allowedPreviewUrl(target, appOrigin, req.nextUrl.origin)) return failure(403);
-    const managed = await managedHomepagePreview(target);
-    const { response, url } = managed ??
-      await fetchPreview(target, appOrigin, req.nextUrl.origin, req.headers.get("accept") || "text/html,*/*");
+    const { response, url } = await fetchPreview(target, appOrigin, req.nextUrl.origin,
+      req.headers.get("accept") || "text/html,*/*");
     if (!response.ok) {
-      const retryAfter = response.status === 429 ? response.headers.get("retry-after") : null;
-      await response.body?.cancel().catch(() => {});
-      if (response.status === 429) return failure(429, "upstream-http-429", retryAfter);
-      return failure(502, `upstream-http-${response.status}`);
+      await response.body?.cancel();
+      return failure(502);
     }
     const contentType = response.headers.get("content-type") || "application/octet-stream";
     const content = await readPreviewBody(response);
@@ -63,7 +50,10 @@ export async function GET(req: NextRequest) {
     const fullBase = new URL(".", url).href;
     let html = new TextDecoder().decode(content);
 
+    // 1. Remove existing <base> tags to avoid conflicts
     html = html.replace(/<base[^>]*>/gi, "");
+
+    // 2. Strip CSP and frame-busting meta headers that block assets, scripts, or fonts
     html = html.replace(/<meta[^>]*http-equiv=["']?Content-Security-Policy["']?[^>]*>/gi, "");
     html = html.replace(/<meta[^>]*http-equiv=["']?X-Frame-Options["']?[^>]*>/gi, "");
 
@@ -111,6 +101,8 @@ export async function GET(req: NextRequest) {
     } catch(e) {}
   }
 
+  // Hook history.pushState and history.replaceState immediately
+  // CRITICAL: Resolves relative URLs to window.location.origin so browser <base> tag never triggers SecurityError
   var origPushState = history.pushState ? history.pushState.bind(history) : function() {};
   var origReplaceState = history.replaceState ? history.replaceState.bind(history) : function() {};
 
@@ -148,10 +140,12 @@ export async function GET(req: NextRequest) {
     } catch(err) {}
   };
 
+  // Synchronize location pathname for client-side routers (React Router, Next.js, Vue Router)
   try {
     history.replaceState(null, '', initialTargetUrl);
   } catch(e) {}
 
+  // Suppress third-party tracker unhandled errors and rejections that could trip root error boundaries
   window.addEventListener('error', function(event) {
     if (event && (event.error && event.error.name === 'SecurityError' || String(event.message).includes('SecurityError') || String(event.message).includes('Usercentrics') || String(event.message).includes('usercentrics'))) {
       event.preventDefault();
@@ -168,6 +162,7 @@ export async function GET(req: NextRequest) {
     }
   });
 
+  // Audio silencing protocol for preview cards and muted canvases
   function applyAudioMute(muted) {
     try {
       if (muted) {
@@ -187,6 +182,7 @@ export async function GET(req: NextRequest) {
     } catch(e) {}
   }
 
+  // Intercept Web Audio API
   try {
     var OrigAC = window.AudioContext || window.webkitAudioContext;
     if (OrigAC) {
@@ -209,6 +205,7 @@ export async function GET(req: NextRequest) {
     }
   } catch(e) {}
 
+  // Intercept HTML5 media elements
   try {
     var origPlay = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function() {
@@ -220,6 +217,7 @@ export async function GET(req: NextRequest) {
     };
   } catch(e) {}
 
+  // Listen for dynamic audio toggle events from parent frame
   window.addEventListener('message', function(ev) {
     if (ev.source === window.parent && ev.origin === parentOrigin && ev.data && ev.data.type === 'CYATH_SET_AUDIO_MUTED') {
       isAudioMuted = !!ev.data.muted;
@@ -255,6 +253,7 @@ export async function GET(req: NextRequest) {
     }
   }
 
+  // Helper to route relative and targetOrigin API/asset requests through Cyath proxy (defeats CORS errors & SPA 404s)
   function toProxiedUrl(raw) {
     if (!raw) return raw;
     try {
@@ -264,6 +263,7 @@ export async function GET(req: NextRequest) {
 
       var currentOrigin = window.location.origin;
 
+      // If URL points to Cyath's host origin but is not /api/proxy, rewrite to targetOrigin
       if (strUrl.startsWith(currentOrigin)) {
         strUrl = targetOrigin + strUrl.slice(currentOrigin.length);
       } else if (strUrl.startsWith('/')) {
@@ -272,6 +272,7 @@ export async function GET(req: NextRequest) {
 
       var resolved = new URL(strUrl, currentTargetUrl).href;
       if (resolved.startsWith('http://') || resolved.startsWith('https://')) {
+        // If the request is for the target website origin or subdomains, proxy it
         if (isSameDomainOrSubdomain(resolved, targetOrigin)) {
           var proxied = window.location.origin + '/api/proxy?url=' + encodeURIComponent(resolved) + (isAudioMuted ? '&mute=1' : '');
           if (typeof raw === 'object' && raw instanceof Request) {
@@ -284,6 +285,7 @@ export async function GET(req: NextRequest) {
     return raw;
   }
 
+  // Intercept window.location.assign and replace to prevent escaping proxy into Cyath routes
   try {
     var origAssign = window.Location ? window.Location.prototype.assign : null;
     var origReplace = window.Location ? window.Location.prototype.replace : null;
@@ -301,6 +303,7 @@ export async function GET(req: NextRequest) {
     }
   } catch(e) {}
 
+  // Modern Navigation API interceptor to catch programmatic redirects, origin enforcers, and framebusting
   try {
     if (typeof window.navigation !== 'undefined' && window.navigation.addEventListener) {
       window.navigation.addEventListener('navigate', function(event) {
@@ -328,6 +331,7 @@ export async function GET(req: NextRequest) {
     }
   } catch(e) {}
 
+  // Mock Kasada anti-bot SDK so it does not throw or trigger redirects
   try {
     window.KPSDK = {
       configure: function() {},
@@ -336,6 +340,7 @@ export async function GET(req: NextRequest) {
     };
   } catch(e) {}
 
+  // Stub ServiceWorker registration to prevent foreign service workers caching localhost
   try {
     if (navigator.serviceWorker) {
       navigator.serviceWorker.register = function() {
@@ -344,6 +349,7 @@ export async function GET(req: NextRequest) {
     }
   } catch(e) {}
 
+  // Intercept dynamic Image src assignments (fixes relative images & rotating plates)
   try {
     var imgDesc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
     if (imgDesc && imgDesc.set) {
@@ -365,6 +371,7 @@ export async function GET(req: NextRequest) {
     }
   } catch(e) {}
 
+  // Intercept window.fetch to route target origin requests through proxy
   var origFetch = window.fetch;
   if (origFetch) {
     window.fetch = function(input, init) {
@@ -375,6 +382,7 @@ export async function GET(req: NextRequest) {
     };
   }
 
+  // Intercept XMLHttpRequest
   var origOpen = XMLHttpRequest.prototype.open;
   XMLHttpRequest.prototype.open = function(method, url) {
     try {
@@ -385,11 +393,15 @@ export async function GET(req: NextRequest) {
     return origOpen.apply(this, arguments);
   };
 
+  // In Comment mode: completely disable website button clicks, links, and forms
+  // In Browse mode: handle standard link navigations through proxy
   document.addEventListener('click', function(e) {
     if (currentInteractionMode === 'comment') {
+      // If clicking directly on an existing cyath pin or inspector, allow selection
       if (e.target && (e.target.closest('#cyath-pins-layer') || e.target.id === 'cyath-hover-inspector')) {
         return;
       }
+      // Stop all website buttons, links, inputs, and toggles from triggering
       e.preventDefault();
       e.stopPropagation();
       e.stopImmediatePropagation();
@@ -423,6 +435,7 @@ export async function GET(req: NextRequest) {
     }
   }, true);
 
+  // Dynamic stage height synchronizer with anti-runaway clamping & debouncing
   var lastSentHeight = 0;
   var resizeDebounceTimer = null;
 
@@ -465,6 +478,7 @@ export async function GET(req: NextRequest) {
   }
   [200, 600, 1200, 2500, 5000].forEach(function(t) { setTimeout(sendHeight, t); });
 
+  // --- CYATH MARKUP.IO ELEMENT ANCHOR ENGINE ---
   var currentInteractionMode = 'browse';
   var stagedPins = [];
   var activePinId = null;
@@ -527,6 +541,7 @@ export async function GET(req: NextRequest) {
       pinEl.className = 'cyath-dom-pin';
       pinEl.dataset.pinId = pin.id;
 
+      // MarkUp.io Element Binding lookup
       var targetEl = null;
       if (pin.domAnchor && pin.domAnchor.selector) {
         try { targetEl = document.querySelector(pin.domAnchor.selector); } catch(e) {}
@@ -583,6 +598,7 @@ export async function GET(req: NextRequest) {
     });
   }
 
+  // Hover element inspector for comment mode
   var lastCursorTime = 0;
   document.addEventListener('mousemove', function(e) {
     var now = Date.now();
@@ -619,6 +635,7 @@ export async function GET(req: NextRequest) {
     hoverInspector.style.height = rect.height + 'px';
   }, true);
 
+  // Tap, click, or drag to place element-anchored feedback.
   var dragStartCoords = null;
   document.addEventListener('pointerdown', function(e) {
     if (!e.isPrimary || e.button !== 0 || currentInteractionMode !== 'comment') return;
@@ -687,6 +704,18 @@ export async function GET(req: NextRequest) {
     e.stopPropagation();
   }, true);
 
+  // Prevent button/link clicks inside staging site when in Comment mode
+  document.addEventListener('click', function(e) {
+    if (currentInteractionMode === 'comment') {
+      if (e.target && e.target.closest('#cyath-pins-layer')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      return false;
+    }
+  }, true);
+
+  // Re-anchor pins dynamically on scroll, resize, and mutations (MarkUp.io dynamic tracking)
   function trackBoundElements() {
     if (pinsLayer && stagedPins.length > 0) {
       renderPins();
@@ -754,6 +783,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar {
 }
 .cyath-active-pulse { animation: cyathPinPulse 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 </style>`;
+    // Neutralize frame-busting scripts in target HTML before injecting bridge
     html = html.replace(/window\.top\s*!==\s*window\.self/g, "false");
     html = html.replace(/top\.location\s*=/g, "/* frame-neutralized */ void ");
     html = html.replace(/parent\.location\s*=/g, "/* frame-neutralized */ void ");
@@ -768,10 +798,8 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar {
       html = `${injectedTags}\n${html}`;
     }
 
-    return new NextResponse(html, {
-      headers: managed ? { ...headers, "X-Cyath-Preview-Source": "browser" } : headers,
-    });
-  } catch (error) {
-    return failure(502, error instanceof PreviewUpstreamError ? error.reason : "preview-processing");
+    return new NextResponse(html, { headers });
+  } catch {
+    return failure(502);
   }
 }
