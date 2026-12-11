@@ -12,6 +12,5 @@ export function configuredPreviewOrigin() {
 
 export function previewFrameSource(target: string) {
   const origin = configuredPreviewOrigin();
-  if (!origin && process.env.NODE_ENV !== "development") return null;
   return `${origin || ""}/api/proxy?${new URLSearchParams({ url: target, mute: "1" })}`;
 }

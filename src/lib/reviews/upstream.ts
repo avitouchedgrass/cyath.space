@@ -4,22 +4,19 @@ import { isIP } from "node:net";
 import { configuredPreviewOrigin } from "@/lib/preview-origin";
 import { requestOrigin } from "@/lib/request-origin";
 
-const defaultHosts = [
-  "vercel.app", "webflow.io", "framer.website", "framer.app", "netlify.app",
-  "pages.dev", "github.io", "web.app", "firebaseapp.com",
-];
-const publicHosts = new Set(["example.com", "instagram.com", "www.instagram.com", "google.com", "www.google.com"]);
+const blockedHostSuffixes = [".localhost", ".local", ".internal", ".arpa"];
 const redirects = new Set([301, 302, 303, 307, 308]);
 const maxBody = 8 * 1024 * 1024;
 
 export function previewBoundary(request: Request) {
   const origin = requestOrigin(request);
-  if (process.env.NODE_ENV === "development" && !configuredPreviewOrigin()) {
+  const previewOrigin = configuredPreviewOrigin();
+  if (!previewOrigin) {
+    // Same-origin fallback stays isolated in an opaque sandbox without allow-same-origin.
     return { appOrigin: origin, sandbox: "allow-scripts" };
   }
-  const previewOrigin = configuredPreviewOrigin();
   const appOrigin = new URL(process.env.NEXT_PUBLIC_APP_URL || "https://cyath.space").origin;
-  if (!previewOrigin || previewOrigin === appOrigin || origin !== previewOrigin) return null;
+  if (previewOrigin === appOrigin || origin !== previewOrigin) return null;
   return { appOrigin, sandbox: "allow-scripts allow-same-origin" };
 }
 
@@ -27,12 +24,11 @@ export function allowedPreviewUrl(url: URL, appOrigin: string, previewOrigin: st
   const host = url.hostname.toLowerCase();
   if (url.protocol !== "https:" || url.port || url.username || url.password ||
       !host.includes(".") || host.endsWith(".") || isIP(host) || host.startsWith("[") ||
+      host === "localhost" || blockedHostSuffixes.some(suffix => host.endsWith(suffix)) ||
       url.origin === appOrigin || url.origin === previewOrigin) return false;
   const configured = process.env.CYATH_PREVIEW_HOSTS?.split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
-  const allowed = configured?.length ? configured : defaultHosts;
-  return publicHosts.has(host) ||
-    allowed.some(entry => entry.startsWith("*.") ? host.endsWith(entry.slice(1)) :
-      host === entry || (defaultHosts.includes(entry) && host.endsWith(`.${entry}`)));
+  if (!configured?.length) return true;
+  return configured.some(entry => entry.startsWith("*.") ? host.endsWith(entry.slice(1)) : host === entry);
 }
 
 export async function fetchPreview(target: URL, appOrigin: string, previewOrigin: string, accept: string) {
