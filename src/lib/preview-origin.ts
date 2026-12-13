@@ -10,7 +10,9 @@ export function configuredPreviewOrigin() {
   }
 }
 
-export function previewFrameSource(target: string) {
+export function previewFrameSource(target: string, mode?: "card") {
   const origin = configuredPreviewOrigin();
-  return `${origin || ""}/api/proxy?${new URLSearchParams({ url: target, mute: "1" })}`;
+  const params = new URLSearchParams({ url: target, mute: "1" });
+  if (mode) params.set("mode", mode);
+  return `${origin || ""}/api/proxy?${params}`;
 }

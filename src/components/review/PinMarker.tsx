@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import { Check } from "lucide-react";
 import { Pin } from "@/types";
 
 interface PinMarkerProps {
@@ -14,63 +13,41 @@ export const PinMarker: React.FC<PinMarkerProps> = ({ pin, isActive, onClick }) 
   const isResolved = pin.status === "resolved";
   const isBox = pin.annotationType === "box" && typeof pin.widthPercent === "number" && typeof pin.heightPercent === "number";
 
-  if (isBox) {
-    return (
-      <div
-        onClick={(e) => {
-          e.stopPropagation();
-          onClick(pin.id);
-        }}
-        style={{
-          left: `${pin.xPercent}%`,
-          top: `${pin.yPercent}%`,
-          width: `${pin.widthPercent}%`,
-          height: `${pin.heightPercent}%`,
-        }}
-        className={`absolute z-20 cursor-pointer transition-all duration-150 ease-out group rounded ${
-          isResolved
-            ? "border border-dashed border-white/25 bg-white/[0.02] hover:border-white/50"
-            : isActive
-            ? "border-2 border-solid border-white bg-white/10 shadow-[0_0_24px_rgba(255,255,255,0.3)] ring-1 ring-white/50"
-            : "border border-dashed border-white/60 bg-black/20 hover:border-white hover:bg-white/[0.08]"
-        }`}
-        title={`Box #${pin.number}: ${pin.comments?.[0]?.content || ""}`}
-      >
-        <button
-          className={`absolute -top-3 -left-3 rounded-full flex items-center justify-center font-mono font-bold select-none cursor-pointer transition-transform duration-150 active:scale-[0.96] ${
-            isResolved
-              ? "w-5 h-5 bg-black/90 border border-white/20 text-zinc-500 text-[10px]"
-              : isActive
-              ? "w-6 h-6 bg-white text-black text-xs shadow-md ring-2 ring-white/50"
-              : "w-5 h-5 bg-black border border-white/60 text-white text-[10px] group-hover:scale-110"
-          }`}
-        >
-          {isResolved ? <Check className="w-3 h-3 stroke-[2.5]" /> : pin.number}
-        </button>
-      </div>
-    );
-  }
+  const badge = `flex size-7 items-center justify-center rounded-full font-mono text-xs font-semibold tabular-nums text-white shadow-sm ${
+    isActive ? "border-2 border-white bg-neutral-950 ring-1 ring-black/80"
+      : isResolved ? "border border-zinc-400 bg-zinc-700" : "border border-zinc-200 bg-neutral-950"
+  }`;
 
   return (
     <button
-      onClick={(e) => {
-        e.stopPropagation();
+      type="button"
+      aria-label={`${isBox ? "Area" : "Pin"} ${pin.number}${isResolved ? ", resolved" : ""}: ${pin.comments?.[0]?.content || "Open note"}`}
+      aria-pressed={isActive}
+      onClick={event => {
+        event.stopPropagation();
         onClick(pin.id);
       }}
       style={{
         left: `${pin.xPercent}%`,
         top: `${pin.yPercent}%`,
+        width: isBox ? `${pin.widthPercent}%` : undefined,
+        height: isBox ? `${pin.heightPercent}%` : undefined,
       }}
-      className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full z-20 flex items-center justify-center font-mono font-bold select-none cursor-pointer transition-all duration-150 ease-out active:scale-[0.96] hover:scale-110 ${
-        isResolved
-          ? "w-5 h-5 bg-black/90 border border-white/20 text-zinc-500 opacity-60 hover:opacity-100 shadow-sm"
-          : isActive
-          ? "w-7 h-7 bg-white text-black shadow-[0_0_24px_rgba(255,255,255,0.7)] ring-2 ring-white/60 scale-105 text-xs animate-pin-ripple"
-          : "w-6 h-6 bg-black border border-white/50 text-white text-[11px] hover:border-white shadow-[0_0_12px_rgba(0,0,0,0.5)] hover:shadow-[0_0_18px_rgba(255,255,255,0.35)]"
+      className={`absolute cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+        isActive ? "z-30" : "z-20"
+      } ${
+        isBox
+          ? `rounded ${
+            isActive ? "border-2 border-white bg-black/10"
+              : isResolved ? "border border-dashed border-zinc-400 bg-black/5"
+              : "border border-white/75 bg-black/10 hover:border-white"
+          }`
+          : "-translate-x-1/2 -translate-y-1/2 rounded-full"
       }`}
-      title={`Pin #${pin.number}: ${pin.comments?.[0]?.content || ""}`}
     >
-      {isResolved ? <Check className="w-3 h-3 stroke-[2.5]" /> : pin.number}
+      <span aria-hidden="true" className={`${badge} ${isBox ? "absolute -top-3 -left-3" : ""}`}>
+        {pin.number}
+      </span>
     </button>
   );
 };

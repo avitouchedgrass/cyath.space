@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check, CheckCircle2, Download, MessageSquare, ArrowUpDown, Globe, ExternalLink, ChevronDown, Cpu } from "lucide-react";
-import { DeviceMode, Pin, Project } from "@/types";
+import { Check, CheckCircle2, Download, ArrowUpDown, Globe, ExternalLink, ChevronDown, Cpu } from "lucide-react";
+import { DeviceMode, Project } from "@/types";
 import { exportProjectAsMarkdown, getLinearExportUrl, getGitHubExportUrl } from "@/lib/export";
 import { getPageColor, formatPageLabel } from "@/lib/colors";
 import { SprintDigestModal } from "./SprintDigestModal";
@@ -102,14 +102,13 @@ export const FeedbackSidebar: React.FC<FeedbackSidebarProps> = ({
 
   return (
     <aside
-      className={`h-full w-full min-h-0 border-l flex flex-col ${isDay ? "bg-[#FBF9F4] border-stone-200 text-stone-900" : "bg-[#000000] border-white/[0.08] text-white"
+      className={`h-full w-full min-h-0 border-l flex flex-col ${isDay ? "bg-[#FBF9F4] border-stone-200 text-stone-900" : "bg-[#111111] border-white/[0.08] text-white"
         }`}
     >
       {/* Top Sidebar Header */}
-      <div className={`p-4 border-b flex items-center justify-between ${isDay ? "border-stone-200 bg-[#FBF9F4]" : "border-white/[0.08] bg-[#000000]"}`}>
+      <div className={`p-4 border-b flex items-center justify-between ${isDay ? "border-stone-200 bg-[#FBF9F4]" : "border-white/[0.08] bg-[#111111]"}`}>
         <div className="flex items-center gap-2">
-          <MessageSquare className={`w-4 h-4 ${isDay ? "text-stone-600" : "text-zinc-400"}`} />
-          <h2 className={`font-sans font-semibold text-sm ${isDay ? "text-stone-900" : "text-zinc-100"}`}>Feedback Thread</h2>
+          <h2 className={`font-serif text-2xl ${isDay ? "text-stone-900" : "text-zinc-100"}`}>Notes</h2>
         </div>
         {project.access?.canManage && <div className="flex items-center gap-1.5">
           <button
@@ -329,7 +328,7 @@ export const FeedbackSidebar: React.FC<FeedbackSidebarProps> = ({
       </div>
 
       {/* Pins List */}
-      <div className="flex-1 overflow-y-auto p-3 space-y-2.5 no-scrollbar">
+      <div className="flex-1 overflow-y-auto p-3 space-y-1">
         {displayedPins.length === 0 ? (
           <div className={`h-48 flex flex-col items-center justify-center text-center p-4 ${isDay ? "text-stone-700" : "text-zinc-300"}`}>
             <CheckCircle2 className="w-8 h-8 mb-2 stroke-1 opacity-60" />
@@ -346,89 +345,50 @@ export const FeedbackSidebar: React.FC<FeedbackSidebarProps> = ({
             const comments = Array.isArray(pin.comments) ? pin.comments : [];
             const firstComment = comments[0]?.content || "No comment provided";
             const author = comments[0]?.authorName || "Reviewer";
-            const browserName = pin.telemetry?.browser || "Browser";
-            const pagePalette = getPageColor(pin.pageUrl);
-            const pinPageLabel = pageLabel(pin.pageUrl);
+            const device = pin.deviceMode || "desktop";
+            const metadata = [pageLabel(pin.pageUrl), device === "full" ? "Full width" : device[0].toUpperCase() + device.slice(1), author].join(" · ");
 
             return (
-              <div
-                key={pin.id}
-                className={`p-3.5 rounded-xl border transition-all cursor-pointer text-left ${isActive
-                    ? isDay
-                      ? "bg-white border-stone-800 shadow-[0_4px_16px_rgba(0,0,0,0.08)] ring-1 ring-stone-800"
-                      : "bg-white/[0.08] border-white/40 shadow-[0_0_20px_rgba(255,255,255,0.06)]"
-                    : isResolved
-                      ? isDay
-                        ? "bg-stone-100/60 border-stone-200/60 opacity-60 hover:opacity-100"
-                        : "bg-white/[0.01] border-white/[0.04] opacity-50 hover:opacity-100"
-                      : isDay
-                        ? "bg-white border-stone-200/90 hover:border-stone-300 shadow-xs"
-                        : "bg-[#0a0a0a] border-white/[0.06] hover:border-white/20 hover:bg-white/[0.03]"
-                  }`}
-              >
-                <div className="flex items-start justify-between gap-2 mb-2">
-                  <button type="button" className="flex min-w-0 items-center gap-2 text-left focus-visible:outline-2" onClick={() => {
+              <div key={pin.id} className={`flex items-start gap-1 rounded-lg border transition-colors ${
+                isActive
+                  ? isDay ? "border-stone-800 bg-white" : "border-zinc-200 bg-white/5"
+                  : isDay ? "border-transparent hover:bg-stone-100" : "border-transparent hover:bg-white/5"
+              }`}>
+                <button type="button"
+                  className="flex min-w-0 flex-1 items-start gap-3 rounded-md p-2.5 text-left focus-visible:outline-2 focus-visible:-outline-offset-2"
+                  aria-label={`Open pin ${pin.number}${isResolved ? ", resolved" : ""}: ${firstComment}`}
+                  aria-pressed={isActive}
+                  onClick={() => {
                     if (pin.deviceMode !== activeDeviceMode) onDeviceChange?.(pin.deviceMode);
                     onSelectPin(pin.id);
-                  }} aria-label={`Open pin ${pin.number}: ${firstComment}`}>
-                    <span
-                      className={`w-5 h-5 rounded-full flex items-center justify-center font-mono font-bold text-[10px] ${isActive
-                          ? isDay
-                            ? "bg-stone-900 text-white"
-                            : "bg-white text-black"
-                          : isResolved
-                            ? isDay
-                              ? "bg-stone-200 text-stone-500"
-                              : "bg-white/5 border border-white/10 text-zinc-500"
-                            : isDay
-                              ? "bg-stone-200 text-stone-800"
-                              : "bg-white/10 border border-white/20 text-white"
-                        }`}
-                    >
-                      {pin.number}
+                  }}>
+                  <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-full border text-xs font-medium tabular-nums ${
+                    isActive
+                      ? isDay ? "border-stone-900 bg-stone-900 text-white" : "border-white text-white"
+                      : isDay ? "border-stone-300 bg-stone-100 text-stone-700" : "border-white/20 bg-zinc-800 text-zinc-200"
+                  }`}>{pin.number}</span>
+                  <span className="min-w-0">
+                    <span className={`block line-clamp-2 wrap-anywhere text-sm leading-snug ${isActive ? "font-semibold" : "font-medium"}`}>
+                      {firstComment}
                     </span>
-                    <span className={`font-medium text-xs ${isDay ? "text-stone-900" : "text-zinc-200"}`}>{author}</span>
+                    <span className={`mt-1 block truncate text-xs ${isDay ? "text-stone-600" : "text-zinc-400"}`} title={metadata}>
+                      {metadata}
+                    </span>
+                  </span>
+                </button>
+
+                {onToggleResolve ? (
+                  <button type="button" className={`me-1 mt-1 grid size-9 shrink-0 place-items-center rounded-md focus-visible:outline-2 ${
+                    isDay ? "text-stone-600 hover:bg-stone-200" : "text-zinc-400 hover:bg-white/10 hover:text-white"
+                  }`}
+                    aria-label={isResolved ? `Reopen pin ${pin.number}` : `Resolve pin ${pin.number}`}
+                    title={isResolved ? "Reopen pin" : "Resolve pin"}
+                    onClick={() => onToggleResolve(pin.id)}>
+                    {isResolved ? <Check aria-hidden="true" className="size-4" /> : <CheckCircle2 aria-hidden="true" className="size-4" />}
                   </button>
-
-                  {onToggleResolve && <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onToggleResolve(pin.id);
-                    }}
-                    className={`p-1 rounded transition-colors cursor-pointer ${isResolved
-                        ? isDay
-                          ? "text-stone-800 bg-stone-200"
-                          : "text-white bg-white/10"
-                        : isDay
-                          ? "text-stone-400 hover:text-stone-900 hover:bg-stone-100"
-                          : "text-zinc-500 hover:text-white hover:bg-white/10"
-                      }`}
-                    title={isResolved ? "Mark open" : "Mark resolved"}
-                  >
-                    <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                  </button>}
-                </div>
-
-                {/* Subpage Identification Tag */}
-                <div className="mb-2">
-                  <div className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[9px] font-mono border ${pagePalette.bg} ${pagePalette.border} ${pagePalette.text}`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${pagePalette.dot}`} />
-                    <span className="truncate max-w-[180px]">{pinPageLabel}</span>
-                  </div>
-                </div>
-
-                <p className={`text-xs line-clamp-2 leading-relaxed mb-2.5 ${isDay ? "text-stone-700" : "text-zinc-300"}`}>
-                  {firstComment}
-                </p>
-
-                <div className={`flex items-center justify-between text-[10px] font-mono ${isDay ? "text-stone-500" : "text-zinc-500"}`}>
-                  <span className="uppercase">{pin.deviceMode || "desktop"} · {browserName}</span>
-                  {comments.length > 1 && (
-                    <span className={isDay ? "text-stone-800 font-medium" : "text-zinc-300"}>
-                      {comments.length} replies
-                    </span>
-                  )}
-                </div>
+                ) : isResolved && (
+                  <Check aria-hidden="true" className={`me-3 mt-4 size-4 shrink-0 ${isDay ? "text-stone-600" : "text-zinc-400"}`} />
+                )}
               </div>
             );
           })

@@ -20,9 +20,11 @@ export async function GET(req: NextRequest) {
 
   const { appOrigin, sandbox } = boundary;
   const headers = previewHeaders("text/html; charset=utf-8", appOrigin, sandbox);
+  const isCard = req.nextUrl.searchParams.get("mode") === "card";
   const failure = (status: number) => new NextResponse(
-    '<!doctype html><title>Preview unavailable</title><body style="background:#09090b;color:#fff;font:16px system-ui;padding:2rem">' +
-    '<h1>Preview unavailable</h1><p>Use <strong>Open website</strong> above the canvas. You can still leave feedback with <strong>Add note</strong>.</p>',
+    isCard ? '<!doctype html><title>Preview unavailable</title>' :
+      '<!doctype html><title>Preview unavailable</title><body style="background:#09090b;color:#fff;font:16px system-ui;padding:2rem">' +
+      '<h1>Preview unavailable</h1><p>Use <strong>Open website</strong> above the canvas. You can still leave feedback with <strong>Add note</strong>.</p>',
     { status, headers },
   );
 
@@ -39,8 +41,13 @@ export async function GET(req: NextRequest) {
       return failure(502);
     }
     const contentType = response.headers.get("content-type") || "application/octet-stream";
+    const isHtml = contentType.toLowerCase().includes("text/html");
+    if (isCard && !isHtml) {
+      await response.body?.cancel();
+      return failure(415);
+    }
     const content = await readPreviewBody(response);
-    if (!contentType.toLowerCase().includes("text/html")) {
+    if (!isHtml) {
       return new NextResponse(content.buffer as ArrayBuffer, {
         headers: previewHeaders(contentType, appOrigin, sandbox),
       });
@@ -529,6 +536,7 @@ export async function GET(req: NextRequest) {
     if (!document.body) return;
     initPinsLayer();
     if (!pinsLayer) return;
+    var focusedPinId = pinsLayer.contains(document.activeElement) ? document.activeElement.dataset.pinId : null;
     pinsLayer.innerHTML = '';
 
     stagedPins.forEach(function(pin) {
@@ -537,9 +545,13 @@ export async function GET(req: NextRequest) {
       var isActive = pin.id === activePinId;
       var isBox = pin.annotationType === 'box' && typeof pin.widthPercent === 'number';
 
-      var pinEl = document.createElement('div');
-      pinEl.className = 'cyath-dom-pin';
+      var pinEl = document.createElement('button');
+      pinEl.type = 'button';
+      pinEl.className = 'cyath-dom-pin' + (isBox ? ' cyath-dom-pin-box' : '');
       pinEl.dataset.pinId = pin.id;
+      pinEl.setAttribute('aria-label', (isBox ? 'Area ' : 'Pin ') + pin.number + (isResolved ? ', resolved' : ''));
+      pinEl.setAttribute('aria-pressed', String(isActive));
+      if (isResolved) pinEl.classList.add('cyath-dom-pin-resolved');
 
       // MarkUp.io Element Binding lookup
       var targetEl = null;
@@ -568,23 +580,21 @@ export async function GET(req: NextRequest) {
         posY = (pin.yPercent / 100) * docH;
       }
 
+      pinEl.style.left = posX + 'px';
+      pinEl.style.top = posY + 'px';
+
       if (isBox) {
         var docW = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth, window.innerWidth);
         var docH = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight, window.innerHeight);
-        var boxW = (pin.widthPercent / 100) * docW;
-        var boxH = (pin.heightPercent / 100) * docH;
-
-        pinEl.style.cssText = 'position:absolute;left:' + posX + 'px;top:' + posY + 'px;width:' + boxW + 'px;height:' + boxH + 'px;pointer-events:auto;cursor:pointer;border:' + (isActive ? '2px solid #ffffff' : isResolved ? '1px dashed rgba(255,255,255,0.3)' : '1.5px dashed rgba(255,255,255,0.7)') + ';background:' + (isActive ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.25)') + ';border-radius:6px;box-shadow:' + (isActive ? '0 0 24px rgba(255,255,255,0.5)' : 'none') + ';z-index:' + (isActive ? 2147483647 : 2147483642) + ';';
-        
-        var badge = document.createElement('div');
-        badge.style.cssText = 'position:absolute;top:-10px;left:-10px;width:20px;height:20px;border-radius:50%;background:' + (isActive ? '#ffffff' : '#000000') + ';color:' + (isActive ? '#000000' : '#ffffff') + ';border:1.5px solid #ffffff;display:flex;align-items:center;justify-content:center;font-family:monospace;font-size:10px;font-weight:bold;box-shadow:0 2px 8px rgba(0,0,0,0.8);';
-        badge.innerText = isResolved ? '✓' : pin.number;
-        pinEl.appendChild(badge);
-      } else {
-        pinEl.className = 'cyath-dom-pin' + (isActive ? ' cyath-active-pulse' : '');
-        pinEl.style.cssText = 'position:absolute;left:' + posX + 'px;top:' + posY + 'px;transform:translate(-50%, -50%);width:' + (isActive ? '28px' : '24px') + ';height:' + (isActive ? '28px' : '24px') + ';border-radius:50%;pointer-events:auto;cursor:pointer;background:' + (isActive ? '#ffffff' : '#000000') + ';color:' + (isActive ? '#000000' : '#ffffff') + ';border:2px solid #ffffff;display:flex;align-items:center;justify-content:center;font-family:monospace;font-size:' + (isActive ? '12px' : '11px') + ';font-weight:bold;box-shadow:' + (isActive ? '0 0 24px rgba(255,255,255,0.7), 0 0 0 2px rgba(255,255,255,0.5)' : '0 4px 14px rgba(0,0,0,0.85)') + ';z-index:' + (isActive ? 2147483647 : 2147483642) + ';transition:transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);';
-        pinEl.innerText = isResolved ? '✓' : pin.number;
+        pinEl.style.width = (pin.widthPercent / 100) * docW + 'px';
+        pinEl.style.height = (pin.heightPercent / 100) * docH + 'px';
       }
+
+      var badge = document.createElement('span');
+      badge.className = 'cyath-dom-pin-badge';
+      badge.setAttribute('aria-hidden', 'true');
+      badge.textContent = String(pin.number);
+      pinEl.appendChild(badge);
 
       pinEl.onclick = function(e) {
         e.stopPropagation();
@@ -595,6 +605,7 @@ export async function GET(req: NextRequest) {
       };
 
       pinsLayer.appendChild(pinEl);
+      if (focusedPinId === pin.id) pinEl.focus({ preventScroll: true });
     });
   }
 
@@ -776,19 +787,56 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar {
   scrollbar-width: none !important;
   -ms-overflow-style: none !important;
 }
-@keyframes cyathPinPulse {
-  0% { box-shadow: 0 0 0 0 rgba(255,255,255,0.8), 0 0 16px rgba(255,255,255,0.4); transform: translate(-50%, -50%) scale(0.92); }
-  60% { box-shadow: 0 0 0 10px rgba(255,255,255,0), 0 0 25px rgba(255,255,255,0.25); transform: translate(-50%, -50%) scale(1.06); }
-  100% { box-shadow: 0 0 0 0 rgba(255,255,255,0), 0 0 14px rgba(255,255,255,0.2); transform: translate(-50%, -50%) scale(1); }
+#cyath-pins-layer .cyath-dom-pin {
+  appearance: none;
+  position: absolute;
+  z-index: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  pointer-events: auto;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
 }
-.cyath-active-pulse { animation: cyathPinPulse 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+#cyath-pins-layer .cyath-dom-pin[aria-pressed="true"] { z-index: 2; }
+#cyath-pins-layer .cyath-dom-pin:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+#cyath-pins-layer .cyath-dom-pin-box {
+  box-sizing: border-box;
+  border: 1px solid rgba(255,255,255,0.75);
+  border-radius: 6px;
+  background: rgba(0,0,0,0.1);
+  transform: none;
+}
+#cyath-pins-layer .cyath-dom-pin-badge {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid #e4e4e7;
+  border-radius: 50%;
+  background: #0a0a0a;
+  color: #fff;
+  font: 600 12px/1 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 1px 3px #0006;
+}
+#cyath-pins-layer .cyath-dom-pin-box .cyath-dom-pin-badge { position: absolute; top: -12px; left: -12px; }
+#cyath-pins-layer .cyath-dom-pin-resolved .cyath-dom-pin-badge { border-color: #a1a1aa; background: #3f3f46; }
+#cyath-pins-layer .cyath-dom-pin-box.cyath-dom-pin-resolved { border: 1px dashed #a1a1aa; }
+#cyath-pins-layer .cyath-dom-pin[aria-pressed="true"] .cyath-dom-pin-badge { border: 2px solid #fff; background: #0a0a0a; box-shadow: 0 0 0 1px #0a0a0a; }
+#cyath-pins-layer .cyath-dom-pin-box[aria-pressed="true"] { border: 2px solid #fff; }
 </style>`;
     // Neutralize frame-busting scripts in target HTML before injecting bridge
     html = html.replace(/window\.top\s*!==\s*window\.self/g, "false");
     html = html.replace(/top\.location\s*=/g, "/* frame-neutralized */ void ");
     html = html.replace(/parent\.location\s*=/g, "/* frame-neutralized */ void ");
 
-    const injectedTags = `${baseTag}\n  ${stageSyncStyle}\n  ${bridgeScript}`;
+    // A failed card document stays transparent so the dashboard's domain tile shows through.
+    const cardStyle = isCard ? "<style>:where(body) { background-color: white; }</style>" : "";
+    const injectedTags = `${baseTag}\n  ${cardStyle}${stageSyncStyle}\n  ${bridgeScript}`;
 
     if (/<head[^>]*>/i.test(html)) {
       html = html.replace(/(<head[^>]*>)/i, (_, head) => `${head}\n  ${injectedTags}`);

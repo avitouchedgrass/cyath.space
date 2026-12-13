@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Plus,
-  ExternalLink,
   Share2,
   Globe,
+  Ellipsis,
   LogOut,
   Sun,
   Moon,
@@ -16,16 +16,7 @@ import {
   Search,
   BookOpen,
   UploadCloud,
-  FileText,
-  Lock,
-  ShieldCheck,
-  Copy,
-  Layers,
   ArrowRight,
-  ArrowUpRight,
-  Sliders,
-  FolderGit2,
-  CreditCard,
   MessageSquare,
   Zap,
 } from "lucide-react";
@@ -36,6 +27,7 @@ import type { User } from "@supabase/supabase-js";
 import { Project } from "@/types";
 import { ProjectPunchlistDrawer } from "@/components/dashboard/ProjectPunchlistDrawer";
 import { StudioUpgradeModal } from "@/components/dashboard/StudioUpgradeModal";
+import { WebsiteCardPreview } from "@/components/dashboard/WebsiteCardPreview";
 import { DashboardTour } from "@/components/dashboard/DashboardTour";
 import { AppSidebar } from "@/components/common/AppSidebar";
 import { StarBorder } from "@/components/common/StarBorder";
@@ -576,170 +568,92 @@ export default function DashboardPage() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredProjects.map((project) => {
-                const unresolvedPins = Array.isArray(project.pins)
-                  ? project.pins.filter(Boolean).filter((p) => p.status !== "resolved").length
-                  : 0;
-                const totalPins = Array.isArray(project.pins) ? project.pins.filter(Boolean).length : 0;
+                const pins = Array.isArray(project.pins) ? project.pins.filter(Boolean) : [];
+                const openPins = pins.filter(pin => pin.status !== "resolved").length;
                 const isPdf = project.assetType === "pdf";
                 const isImage = project.assetType === "image";
-
-                let hostname = "";
-                try {
-                  hostname = new URL(project.targetUrl).hostname.replace(/^www\./, "");
-                } catch {
-                  hostname = project.targetUrl;
-                }
+                const status = project.isApproved ? "Approved" : "In review";
+                const cardAction = `flex min-h-10 w-full items-center gap-2 rounded-md px-2.5 text-left text-sm focus-visible:outline-2 ${
+                  isDay ? "hover:bg-stone-100" : "hover:bg-white/10"
+                }`;
 
                 return (
-                  <div
-                    key={project.id}
-                    className={`group rounded-2xl border transition-all duration-300 flex flex-col overflow-hidden relative shadow-xl hover:-translate-y-1 hover:shadow-2xl active:scale-[0.995] ${
-                      isDay
-                        ? "bg-white border-stone-200 hover:border-stone-400 text-stone-900"
-                        : "bg-[#0a0a0d] border-white/[0.12] hover:border-white/30 text-white shadow-black/60"
-                    }`}
-                  >
-                    {/* Top Window Bar */}
-                    <div
-                      className={`h-8 border-b px-3.5 flex items-center justify-between select-none ${
-                        isDay ? "bg-stone-100/90 border-stone-200" : "bg-[#0d0d10] border-white/[0.08]"
-                      }`}
-                    >
-                      <div className="flex items-center gap-1.5">
-                        <span className={`w-2 h-2 rounded-full ${isDay ? "bg-stone-400" : "bg-white/20"}`} />
-                        <span className={`w-2 h-2 rounded-full ${isDay ? "bg-stone-300" : "bg-white/10"}`} />
-                        <span className={`w-2 h-2 rounded-full ${isDay ? "bg-stone-300" : "bg-white/10"}`} />
-                        <span className={`text-[10px] font-mono truncate max-w-[130px] ml-1.5 ${isDay ? "text-stone-600" : "text-zinc-400"}`}>
-                          {hostname}
-                        </span>
-                      </div>
-
-                      {/* Pure Monochrome Status Pills */}
-                      <div>
-                        {project.isApproved ? (
-                          <span className="text-[9px] font-mono font-semibold px-2 py-0.5 rounded-full bg-white text-black flex items-center gap-1 shadow-sm">
-                            <ShieldCheck className="w-2.5 h-2.5" />
-                            Approved
-                          </span>
-                        ) : unresolvedPins > 0 ? (
-                          <span className="text-[9px] font-mono px-2 py-0.5 rounded-full border border-white/20 bg-white/10 text-white flex items-center gap-1 shadow-sm">
-                            <MessageSquare className="w-2.5 h-2.5" />
-                            {unresolvedPins} open notes
-                          </span>
-                        ) : (
-                          <span className="text-[9px] font-mono text-zinc-500">
-                            Clean
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Viewport Preview Stage (16:10 Aspect Ratio) */}
-                    <Link
-                      href={getCanvasHref(project)}
-                      prefetch={true}
-                      className={`block relative w-full aspect-[16/10] overflow-hidden border-b transition-colors group-hover:opacity-100 ${
-                        isDay ? "bg-white border-stone-200" : "bg-black border-white/[0.08]"
-                      }`}
-                    >
-                      {isImage ? (
-                        <img
-                          src={project.targetUrl}
-                          alt={project.title}
-                          className="w-full h-full object-cover object-top opacity-100 group-hover:scale-[1.02] transition-all duration-300 pointer-events-none"
-                        />
-                      ) : isPdf ? (
-                        <div className="relative w-full h-full overflow-hidden select-none pointer-events-none bg-stone-900">
+                  <article key={project.id} className={`relative rounded-xl border transition-colors focus-within:ring-1 ${
+                    isDay ? "border-stone-300 bg-white hover:border-stone-500 focus-within:ring-stone-800"
+                      : "border-white/15 bg-[#111111] hover:border-white/40 focus-within:ring-white/80"
+                  }`}>
+                    <Link href={getCanvasHref(project)} prefetch={true}
+                      className="block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2">
+                      <div className={`relative aspect-[16/10] overflow-hidden rounded-t-[0.6875rem] ${
+                        isDay ? "bg-stone-100" : "bg-zinc-900"
+                      }`}>
+                        {isImage ? (
+                          // The uploaded asset is a data URL.
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={project.targetUrl} alt="" className="size-full object-cover object-top" />
+                        ) : isPdf ? (
                           <iframe
                             src={`${project.targetUrl}#toolbar=0&navpanes=0&scrollbar=0&view=FitH`}
-                            title={project.title}
+                            title={`Preview of ${project.title}`}
                             tabIndex={-1}
-                            className="w-[355%] h-[355%] origin-top-left scale-[0.2817] border-none pointer-events-none"
+                            className="pointer-events-none h-[355%] w-[355%] origin-top-left scale-[0.2817] border-none"
                           />
-                        </div>
-                      ) : (
-                        <div className={`grid h-full w-full place-items-center ${isDay ? "bg-stone-100 text-stone-700" : "bg-zinc-950 text-zinc-300"}`}>
-                          <Globe aria-hidden="true" className="h-7 w-7" />
-                        </div>
-                      )}
-
-                      {/* Hover Overlay with Action Button */}
-                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center backdrop-blur-xs">
-                        <span className="px-3.5 py-1.5 rounded-full bg-white text-black font-mono text-xs font-semibold shadow-lg flex items-center gap-1.5 active:scale-[0.96] transition-transform">
-                          <span>Open Review</span>
-                          <ArrowUpRight className="w-3.5 h-3.5" />
-                        </span>
+                        ) : (
+                          <WebsiteCardPreview key={project.targetUrl} title={project.title} targetUrl={project.targetUrl} isDay={isDay} />
+                        )}
                       </div>
-                    </Link>
-
-                    {/* Bottom Metadata & Controls */}
-                    <div className="p-4 flex flex-col justify-between flex-1 gap-3">
-                      <div>
-                        <div className="flex items-center justify-between gap-2 mb-1">
-                          <h4 className="font-sans font-semibold text-sm truncate">
-                            {project.title}
-                          </h4>
-                        </div>
-                        <p className={`text-[11px] font-mono truncate ${isDay ? "text-stone-600 font-medium" : "text-zinc-400"}`}>
-                          {project.targetUrl}
+                      <div className="space-y-1 px-4 py-3">
+                        <h4 className="wrap-anywhere font-serif text-2xl leading-tight">{project.title}</h4>
+                        <p className={`flex flex-wrap gap-x-2 text-sm ${isDay ? "text-stone-600" : "text-zinc-400"}`}>
+                          <span>{status}</span>
+                          {openPins > 0 && <span>· {openPins} open {openPins === 1 ? "note" : "notes"}</span>}
                         </p>
                       </div>
-
-                      {/* Card Footer Toolbar */}
-                      <div className={`flex items-center justify-between pt-3 border-t text-xs ${isDay ? "border-stone-200" : "border-white/[0.08]"}`}>
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={() => setSelectedPunchlistProject(project)}
-                            className={`px-2 py-1 rounded-lg border text-[11px] font-mono transition-all cursor-pointer flex items-center gap-1.5 active:scale-[0.96] ${
-                              isDay
-                                ? "border-stone-300 hover:border-stone-400 text-stone-700 hover:text-stone-950 bg-stone-100/70"
-                                : "border-white/10 hover:border-white/25 text-zinc-400 hover:text-white"
-                            }`}
-                            title="Open Notes Punchlist"
-                          >
-                            <MessageSquare className="w-3 h-3" />
-                            <span>Notes ({totalPins})</span>
-                          </button>
-                        </div>
-
-                        <div className="flex items-center gap-1">
-                          <button
-                            onClick={() => handleCopyLink(project.shareId)}
-                            className={`p-1.5 rounded-lg border transition-all cursor-pointer active:scale-[0.96] ${
-                              copiedId === project.shareId
-                                ? isDay ? "bg-stone-900 text-white border-stone-900" : "bg-white text-black border-white"
-                                : isDay
-                                ? "border-stone-300 text-stone-600 hover:text-stone-950 hover:bg-stone-100"
-                                : "border-white/10 text-zinc-400 hover:text-white hover:bg-white/5"
-                            }`}
-                            title="Copy Client Share Link"
-                          >
-                            {copiedId === project.shareId ? (
-                              <Check className="w-3.5 h-3.5" />
-                            ) : (
-                              <Share2 className="w-3.5 h-3.5" />
-                            )}
-                          </button>
-
-                          <DeleteButton
-                            onDelete={() => {
-                              setActionError("");
-                              void deleteProject(project.shareId).catch(error => setActionError(reviewErrorMessage(error)));
-                            }}
-                            confirmation="Delete this review and revoke its share link?"
-                            label="Delete review"
-                            className={`p-1.5 rounded-lg border border-transparent transition-all cursor-pointer active:scale-[0.96] ${
-                              isDay
-                                ? "text-stone-500 hover:text-stone-900 hover:border-stone-300 hover:bg-stone-100"
-                                : "text-zinc-400 hover:text-white hover:border-white/20 hover:bg-white/5"
-                            }`}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </DeleteButton>
-                        </div>
+                    </Link>
+                    <details name="review-card-actions" className="absolute end-2 top-2 z-10 open:z-20" onKeyDown={event => {
+                      if (event.key !== "Escape" || !event.currentTarget.open || event.target instanceof HTMLElement && event.target.closest("dialog")) return;
+                      event.currentTarget.open = false;
+                      event.currentTarget.querySelector("summary")?.focus();
+                    }}>
+                      <summary aria-label={`Actions for ${project.title}`} title="Review actions"
+                        className={`grid size-10 cursor-pointer list-none place-items-center rounded-lg focus-visible:outline-2 [&::-webkit-details-marker]:hidden ${
+                          isDay ? "bg-white text-stone-950 hover:bg-stone-100" : "bg-neutral-950 text-white hover:bg-zinc-800"
+                        }`}>
+                        <Ellipsis aria-hidden="true" className="size-5" />
+                      </summary>
+                      <div className={`absolute end-0 top-full mt-1 w-44 rounded-lg border p-1 shadow-lg ${
+                        isDay ? "border-stone-200 bg-white" : "border-white/20 bg-[#171717]"
+                      }`}>
+                        <button type="button" className={cardAction} onClick={event => {
+                          const disclosure = event.currentTarget.closest("details");
+                          disclosure?.querySelector("summary")?.focus();
+                          if (disclosure) disclosure.open = false;
+                          setSelectedPunchlistProject(project);
+                        }}>
+                          <MessageSquare aria-hidden="true" className="size-4" />
+                          Notes ({pins.length})
+                        </button>
+                        <button type="button" className={cardAction} onClick={() => void handleCopyLink(project.shareId)}>
+                          {copiedId === project.shareId
+                            ? <Check aria-hidden="true" className="size-4" />
+                            : <Share2 aria-hidden="true" className="size-4" />}
+                          <span role="status">{copiedId === project.shareId ? "Link copied" : "Copy review link"}</span>
+                        </button>
+                        <DeleteButton
+                          onDelete={() => {
+                            setActionError("");
+                            void deleteProject(project.shareId).catch(error => setActionError(reviewErrorMessage(error)));
+                          }}
+                          confirmation="Delete this review and revoke its share link?"
+                          label="Delete review"
+                          className={`${cardAction} ${isDay ? "text-red-700" : "text-red-300"}`}
+                        >
+                          <Trash2 aria-hidden="true" className="size-4" />
+                          Delete review
+                        </DeleteButton>
                       </div>
-                    </div>
-                  </div>
+                    </details>
+                  </article>
                 );
               })}
 

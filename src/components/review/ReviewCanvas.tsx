@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, MessageSquare, Moon, MousePointer2, Share2, SunMedium, Volume2, VolumeX } from "lucide-react";
+import { CheckCircle2, ChevronDown, ChevronLeft, MessageSquare, Moon, Share2, SunMedium, Volume2, VolumeX } from "lucide-react";
 import { nanoid } from "nanoid";
 import { ApprovalModal } from "@/components/review/ApprovalModal";
 import { FeedbackSidebar } from "@/components/review/FeedbackSidebar";
@@ -164,8 +164,13 @@ export function ReviewCanvas({ shareId }: { shareId: string }) {
   const { canManage, canApprove } = project.access ?? { canManage: false, canApprove: false };
   const canComment = !project.isApproved;
   const showSidebar = activeDeviceMode !== "full";
-  const button = `rounded-lg border px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 ${isDay ? "border-stone-300 hover:bg-stone-100" : "border-white/25 hover:bg-white/10"}`;
-  const activeTool = isDay ? "bg-stone-900 text-white" : "bg-white text-black";
+  const headerAction = "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-4";
+  const headerSecondary = `${headerAction} border ${isDay ? "border-stone-300 hover:bg-stone-100" : "border-white/25 hover:bg-white/10"}`;
+  const headerQuiet = `${headerAction} ${isDay ? "text-stone-600 hover:bg-stone-100 hover:text-stone-950" : "text-zinc-400 hover:bg-white/10 hover:text-white"}`;
+  const headerPrimary = `${headerAction} font-medium ${isDay ? "bg-stone-900 text-white hover:bg-stone-700" : "bg-stone-100 text-stone-950 hover:bg-white"}`;
+  const toolbarControl = "min-h-10 rounded-md text-sm focus-visible:outline-2 focus-visible:outline-offset-2";
+  const toolbarHover = isDay ? "hover:bg-stone-200/70" : "hover:bg-white/10";
+  const activeTool = isDay ? "bg-stone-900 text-white" : "bg-zinc-700 text-white";
   const sidebar = (
     <FeedbackSidebar project={project} activePinId={activePinId} activeDeviceMode={activeDeviceMode}
       currentPageUrl={currentPage || project.targetUrl} theme={theme} onSelectPin={selectPin}
@@ -174,25 +179,33 @@ export function ReviewCanvas({ shareId }: { shareId: string }) {
 
   return (
     <main className={`flex h-dvh min-w-0 flex-col overflow-hidden ${isDay ? "bg-[#FBF9F4] text-stone-950" : "bg-black text-white"}`}>
-      <header className={`z-10 flex flex-wrap items-center justify-between gap-2 border-b p-2 md:px-4 ${isDay ? "border-stone-200" : "border-white/15"}`}>
-        <div className="min-w-0 px-1">
-          {canManage && <Link href="/dashboard" className="text-sm underline">Projects</Link>}
-          <h1 className="font-serif text-lg [overflow-wrap:anywhere]">{project.title}</h1>
+      <header className={`z-10 flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-1 border-b px-3 py-2.5 sm:px-5 lg:min-h-[4.5rem] lg:flex-nowrap lg:px-7 ${isDay ? "border-stone-200 bg-[#FBF9F4]" : "border-white/15 bg-[#111111]"}`}>
+        <div className="flex min-w-0 max-w-full flex-auto items-center gap-3 sm:gap-5">
+          {canManage && <>
+            <Link href="/dashboard"
+              className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md text-sm focus-visible:outline-2 focus-visible:outline-offset-2 ${isDay ? "text-stone-600 hover:text-stone-950" : "text-zinc-400 hover:text-white"}`}>
+              <ChevronLeft aria-hidden="true" className="h-4 w-4" />
+              Projects
+            </Link>
+            <span aria-hidden="true" className={`h-7 w-px shrink-0 ${isDay ? "bg-stone-300" : "bg-white/20"}`} />
+          </>}
+          <h1 className="min-w-0 font-serif text-2xl leading-tight [overflow-wrap:anywhere] sm:text-[1.75rem]">{project.title}</h1>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button type="button" className={`${button} ${showSidebar ? "md:hidden" : ""}`} onClick={() => setShowNotes(true)}>
-            <MessageSquare aria-hidden="true" className="mr-1 inline h-4 w-4" /> Notes ({project.pins.length})
+        <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2 sm:gap-3 lg:shrink-0">
+          <button type="button" className={`${headerQuiet} ${showSidebar ? "md:hidden" : ""}`} onClick={() => setShowNotes(true)}>
+            <MessageSquare aria-hidden="true" className="h-4 w-4" /> Notes ({project.pins.length})
           </button>
-          {canManage && <button type="button" className={button} onClick={() => void copyLink(false)}>
-            <Share2 aria-hidden="true" className="mr-1 inline h-4 w-4" /> Share
+          {canManage && canComment && <button type="button" className={headerQuiet} onClick={() => void copyLink(true)}>Copy approval link</button>}
+          {canManage && <button type="button" className={headerSecondary} onClick={() => void copyLink(false)}>
+            <Share2 aria-hidden="true" className="h-4 w-4" /> Share
           </button>}
-          {canManage && canComment && <button type="button" className={button} onClick={() => void copyLink(true)}>Copy approval link</button>}
-          {(canApprove || project.isApproved) && <button type="button" className={button} onClick={() => setShowApproval(true)}>
-            <CheckCircle2 aria-hidden="true" className="mr-1 inline h-4 w-4" /> {project.isApproved ? "Approval receipt" : "Finish review"}
-          </button>}
-          <button type="button" className={button} onClick={toggleTheme} aria-label={isDay ? "Use dark theme" : "Use light theme"}>
+          <button type="button" className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg border focus-visible:outline-2 focus-visible:outline-offset-2 ${isDay ? "border-stone-300 hover:bg-stone-100" : "border-white/25 hover:bg-white/10"}`} onClick={toggleTheme}
+            aria-label={isDay ? "Use dark theme" : "Use light theme"}>
             {isDay ? <Moon aria-hidden="true" className="h-4 w-4" /> : <SunMedium aria-hidden="true" className="h-4 w-4" />}
           </button>
+          {(canApprove || project.isApproved) && <button type="button" className={headerPrimary} onClick={() => setShowApproval(true)}>
+            <CheckCircle2 aria-hidden="true" className="h-4 w-4" /> {project.isApproved ? "Approval receipt" : "Finish review"}
+          </button>}
         </div>
       </header>
 
@@ -215,22 +228,27 @@ export function ReviewCanvas({ shareId }: { shareId: string }) {
             } : undefined} />
 
           <div className="flex shrink-0 justify-center px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1">
-            <div role="group" aria-label="Canvas controls" className={`flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-xl border p-1.5 shadow-lg ${isDay ? "border-stone-200 bg-white" : "border-white/15 bg-zinc-900"}`}>
-              {canComment && <div className="flex gap-1" aria-label="Review mode" role="group">
-                {(["browse", "comment"] as const).map(mode => (
-                  <button key={mode} type="button" className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium focus-visible:outline-2 ${interactionMode === mode ? activeTool : isDay ? "hover:bg-stone-100" : "hover:bg-white/10"}`} aria-pressed={interactionMode === mode}
-                    onClick={() => setInteractionMode(mode)}>
-                    {mode === "browse" ? <MousePointer2 aria-hidden="true" className="h-4 w-4" /> : <MessageSquare aria-hidden="true" className="h-4 w-4" />}
-                    {mode === "browse" ? "Browse" : "Comment"}
-                  </button>
-                ))}
-              </div>}
-              <label className="sr-only" htmlFor="review-viewport">Preview size</label>
-              <select id="review-viewport" className={`${button} ${isDay ? "bg-white [color-scheme:light]" : "bg-zinc-900 [color-scheme:dark]"}`}
-                value={activeDeviceMode} onChange={event => setActiveDeviceMode(event.target.value as DeviceMode)}>
-                {modes.map(mode => <option key={mode.id} value={mode.id}>{mode.label}</option>)}
-              </select>
-              {project.assetType === "url" && <button type="button" className={button} onClick={() => setMuted(value => !value)}
+            <div role="group" aria-label="Canvas controls" className={`flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-xl border p-1.5 sm:gap-x-3 ${isDay ? "border-stone-300 bg-white" : "border-white/20 bg-[#111111]"}`}>
+              {canComment && <>
+                <div className={`flex rounded-lg border ${isDay ? "border-stone-200 bg-stone-100" : "border-white/10 bg-white/5"}`} aria-label="Review mode" role="group">
+                  {(["browse", "comment"] as const).map(mode => (
+                    <button key={mode} type="button" className={`${toolbarControl} px-2.5 font-medium sm:px-4 ${interactionMode === mode ? activeTool : toolbarHover}`}
+                      aria-pressed={interactionMode === mode} onClick={() => setInteractionMode(mode)}>
+                      {mode === "browse" ? "Browse" : "Comment"}
+                    </button>
+                  ))}
+                </div>
+                <span aria-hidden="true" className={`h-6 w-px ${isDay ? "bg-stone-300" : "bg-white/20"}`} />
+              </>}
+              <div className="relative">
+                <label className="sr-only" htmlFor="review-viewport">Preview size</label>
+                <select id="review-viewport" className={`${toolbarControl} ${toolbarHover} appearance-none bg-transparent ps-2 pe-6 forced-colors:appearance-auto ${isDay ? "[color-scheme:light]" : "[color-scheme:dark]"}`}
+                  value={activeDeviceMode} onChange={event => setActiveDeviceMode(event.target.value as DeviceMode)}>
+                  {modes.map(mode => <option key={mode.id} value={mode.id}>{mode.label}</option>)}
+                </select>
+                <ChevronDown aria-hidden="true" className="pointer-events-none absolute end-1.5 top-1/2 size-3.5 -translate-y-1/2 forced-colors:hidden" />
+              </div>
+              {project.assetType === "url" && <button type="button" className={`${toolbarControl} ${toolbarHover} grid size-10 place-items-center`} onClick={() => setMuted(value => !value)}
                 aria-label={muted ? "Unmute preview" : "Mute preview"}>
                 {muted ? <VolumeX aria-hidden="true" className="h-4 w-4" /> : <Volume2 aria-hidden="true" className="h-4 w-4" />}
               </button>}
