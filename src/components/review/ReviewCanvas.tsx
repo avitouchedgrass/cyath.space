@@ -164,11 +164,11 @@ export function ReviewCanvas({ shareId }: { shareId: string }) {
   const { canManage, canApprove } = project.access ?? { canManage: false, canApprove: false };
   const canComment = !project.isApproved;
   const showSidebar = activeDeviceMode !== "full";
-  const headerAction = "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-4";
+  const headerAction = "press-feedback inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-4";
   const headerSecondary = `${headerAction} border ${isDay ? "border-stone-300 hover:bg-stone-100" : "border-white/25 hover:bg-white/10"}`;
   const headerQuiet = `${headerAction} ${isDay ? "text-stone-600 hover:bg-stone-100 hover:text-stone-950" : "text-zinc-400 hover:bg-white/10 hover:text-white"}`;
   const headerPrimary = `${headerAction} font-medium ${isDay ? "bg-stone-900 text-white hover:bg-stone-700" : "bg-stone-100 text-stone-950 hover:bg-white"}`;
-  const toolbarControl = "min-h-10 rounded-md text-sm focus-visible:outline-2 focus-visible:outline-offset-2";
+  const toolbarControl = "press-feedback min-h-10 rounded-md text-sm focus-visible:outline-2 focus-visible:outline-offset-2";
   const toolbarHover = isDay ? "hover:bg-stone-200/70" : "hover:bg-white/10";
   const activeTool = isDay ? "bg-stone-900 text-white" : "bg-zinc-700 text-white";
   const sidebar = (
@@ -178,7 +178,7 @@ export function ReviewCanvas({ shareId }: { shareId: string }) {
   );
 
   return (
-    <main className={`flex h-dvh min-w-0 flex-col overflow-hidden ${isDay ? "bg-[#FBF9F4] text-stone-950" : "bg-black text-white"}`}>
+    <main className={`page-enter flex h-dvh min-w-0 flex-col overflow-hidden ${isDay ? "bg-[#FBF9F4] text-stone-950" : "bg-black text-white"}`}>
       <header className={`z-10 flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-1 border-b px-3 py-2.5 sm:px-5 lg:min-h-[4.5rem] lg:flex-nowrap lg:px-7 ${isDay ? "border-stone-200 bg-[#FBF9F4]" : "border-white/15 bg-[#111111]"}`}>
         <div className="flex min-w-0 max-w-full flex-auto items-center gap-3 sm:gap-5">
           {canManage && <>
@@ -258,7 +258,7 @@ export function ReviewCanvas({ shareId }: { shareId: string }) {
         {showSidebar && <div className="hidden h-full min-h-0 w-80 shrink-0 md:block xl:w-96">{sidebar}</div>}
       </div>
 
-      {showNotes && <ModalDialog title="Review notes" onClose={() => setShowNotes(false)} className="ml-auto mr-0 h-dvh max-h-none w-full max-w-sm rounded-none">
+      {showNotes && <ModalDialog title="Review notes" onClose={() => setShowNotes(false)} className="ml-auto mr-0 drawer-enter h-dvh max-h-none w-full max-w-sm rounded-none">
         <div className="min-h-0 flex-1">{sidebar}</div>
       </ModalDialog>}
 

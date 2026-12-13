@@ -79,9 +79,9 @@ export function ProjectPunchlistDrawer({ project, onClose, theme }: ProjectPunch
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm fade-enter">
       <div
-        className={`w-full max-w-xl h-full border-l shadow-2xl flex flex-col transition-all ${
+        className={`w-full max-w-xl h-full border-l shadow-2xl flex flex-col drawer-enter ${
           isDay ? "bg-[#FAF8F2] border-black/15 text-[#1C1A18]" : "bg-[#0a0a0a] border-white/10 text-[#FAFAFA]"
         }`}
       >
@@ -139,7 +139,7 @@ export function ProjectPunchlistDrawer({ project, onClose, theme }: ProjectPunch
 
           <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
             <div
-              className="h-full bg-white transition-all duration-300"
+              className="h-full bg-white transition-[width] duration-300"
               style={{
                 width: `${totalPins > 0 ? (resolvedPins / totalPins) * 100 : 100}%`,
               }}
@@ -209,7 +209,7 @@ export function ProjectPunchlistDrawer({ project, onClose, theme }: ProjectPunch
               return (
                 <div
                   key={pin.id}
-                  className={`p-4 rounded-xl border transition-all space-y-3 ${
+                  className={`p-4 rounded-xl border transition-colors space-y-3 ${
                     isDay
                       ? isResolved
                         ? "bg-white/50 border-black/10 opacity-75"
@@ -247,7 +247,7 @@ export function ProjectPunchlistDrawer({ project, onClose, theme }: ProjectPunch
                         void setPinStatus(project.shareId, pin.id, isResolved ? "open" : "resolved")
                           .catch(error => setActionError(reviewErrorMessage(error)));
                       }}
-                      className={`px-2 py-1 rounded text-[10px] font-mono border transition-all flex items-center gap-1 cursor-pointer ${
+                      className={`px-2 py-1 rounded text-[10px] font-mono border transition-colors flex items-center gap-1 cursor-pointer ${
                         isResolved
                           ? "border-white/20 text-zinc-400 hover:text-white"
                           : "border-white/30 text-white hover:bg-white/10"

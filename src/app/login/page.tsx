@@ -376,7 +376,7 @@ export default function LoginPage() {
       {/* 3. Main Body: Card shifted further left, with generous solid-background buffer avoiding dither */}
       <main className="relative z-10 flex-1 flex items-center justify-center lg:justify-end px-6 sm:px-12 lg:pr-72 xl:pr-80 py-8 pointer-events-none">
         <div
-          className={`w-full max-w-md rounded-2xl p-7 sm:p-9 transition-all shadow-2xl pointer-events-auto ${isDay
+          className={`w-full max-w-md rounded-2xl p-7 sm:p-9 surface-enter transition-colors shadow-2xl pointer-events-auto ${isDay
               ? "bg-[#EBE7DC] border border-black/15 shadow-black/5 text-[#1C1A18]"
               : "bg-[#0a0a0a] border border-white/10 shadow-black/90 text-[#FAFAFA]"
             }`}
@@ -514,7 +514,7 @@ export default function LoginPage() {
                     setErrorMsg(null);
                     setInfoMsg(null);
                   }}
-                  className={`py-2 rounded-lg transition-all font-mono text-xs cursor-pointer ${mode === "signin"
+                  className={`py-2 rounded-lg transition-colors font-mono text-xs cursor-pointer ${mode === "signin"
                       ? isDay
                         ? "bg-white text-black shadow-sm font-bold"
                         : "bg-[#181818] border border-white/10 text-white shadow-sm font-bold"
@@ -532,7 +532,7 @@ export default function LoginPage() {
                     setErrorMsg(null);
                     setInfoMsg(null);
                   }}
-                  className={`py-2 rounded-lg transition-all font-mono text-xs cursor-pointer ${mode === "signup"
+                  className={`py-2 rounded-lg transition-colors font-mono text-xs cursor-pointer ${mode === "signup"
                       ? isDay
                         ? "bg-white text-black shadow-sm font-bold"
                         : "bg-[#181818] border border-white/10 text-white shadow-sm font-bold"
@@ -549,7 +549,7 @@ export default function LoginPage() {
               <button
                 type="button"
                 onClick={handleGoogleSignIn}
-                className={`w-full py-2.5 px-4 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-2.5 border cursor-pointer mb-4 ${isDay
+                className={`w-full py-2.5 px-4 rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-2.5 border cursor-pointer mb-4 ${isDay
                     ? "bg-white hover:bg-zinc-50 border-black/15 text-black shadow-sm"
                     : "bg-black hover:bg-[#141414] border-white/10 text-white shadow-sm"
                   }`}
@@ -647,7 +647,7 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className={`w-full mt-2 py-2.5 px-4 rounded-lg font-semibold text-xs transition-all flex items-center justify-center gap-2 disabled:opacity-50 shadow-md cursor-pointer ${isDay
+                  className={`w-full mt-2 py-2.5 px-4 rounded-lg font-semibold text-xs transition-colors flex items-center justify-center gap-2 disabled:opacity-50 shadow-md cursor-pointer ${isDay
                       ? "bg-[#1C1A18] hover:bg-black text-white"
                       : "bg-white hover:bg-zinc-200 text-black"
                     }`}

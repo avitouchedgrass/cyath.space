@@ -108,23 +108,6 @@ export function AppSidebar({
     }
   };
 
-  const handlePageNavigation = (e: React.MouseEvent, targetPath: string) => {
-    if (typeof window !== "undefined" && window.location.pathname === targetPath) {
-      e.preventDefault();
-      return;
-    }
-    e.preventDefault();
-    const mainEl = document.querySelector("main");
-    if (mainEl) {
-      mainEl.classList.remove("page-enter");
-      mainEl.classList.add("page-exit");
-      setTimeout(() => {
-        router.push(targetPath);
-      }, 130);
-    } else {
-      router.push(targetPath);
-    }
-  };
 
   const handleNewReview = () => {
     if (onNewReviewClick) {
@@ -149,8 +132,8 @@ export function AppSidebar({
           <Link
             href="/dashboard"
             prefetch={true}
-            onClick={(e) => handlePageNavigation(e, "/dashboard")}
-            className="flex items-center gap-2.5 group transition-transform active:scale-[0.96]"
+
+            className="flex items-center gap-2.5 group press-feedback"
           >
             <TesseractMark
               size={22}
@@ -175,7 +158,7 @@ export function AppSidebar({
 
           <button
             onClick={toggleTheme}
-            className={`p-1.5 rounded-lg transition-all duration-150 cursor-pointer active:scale-[0.92] ${
+            className={`p-1.5 rounded-lg press-feedback cursor-pointer ${
               isDay
                 ? "text-stone-600 hover:text-stone-950 hover:bg-stone-200/60"
                 : "text-zinc-400 hover:text-white hover:bg-white/[0.08]"
@@ -190,7 +173,7 @@ export function AppSidebar({
         <button
           id="tour-new-review-btn"
           onClick={handleNewReview}
-          className={`w-full py-2 px-3 rounded-xl text-xs font-mono font-medium flex items-center justify-center gap-2 transition-all duration-150 cursor-pointer shadow-sm active:scale-[0.96] ${
+          className={`w-full py-2 px-3 rounded-xl text-xs font-mono font-medium flex items-center justify-center gap-2 transition-colors duration-150 cursor-pointer shadow-sm active:scale-[0.96] ${
             isDay
               ? "bg-stone-900 text-white hover:bg-stone-800"
               : "bg-white text-black hover:bg-zinc-200"
@@ -210,8 +193,8 @@ export function AppSidebar({
             id="tour-sidebar-projects"
             href="/dashboard"
             prefetch={true}
-            onClick={(e) => handlePageNavigation(e, "/dashboard")}
-            className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all duration-150 active:scale-[0.96] ${
+
+            className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-colors duration-150 active:scale-[0.96] ${
               activeItem === "projects"
                 ? isDay
                   ? "bg-stone-200 text-stone-950 border border-stone-300 font-semibold"
@@ -237,7 +220,7 @@ export function AppSidebar({
           <button
             id="tour-sidebar-guide"
             onClick={handleTourClick}
-            className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all duration-150 cursor-pointer active:scale-[0.96] ${
+            className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-colors duration-150 cursor-pointer active:scale-[0.96] ${
               isDay
                 ? "text-stone-600 hover:text-stone-900 hover:bg-stone-200/60"
                 : "text-zinc-400 hover:text-white hover:bg-white/[0.04]"
@@ -253,8 +236,8 @@ export function AppSidebar({
             id="tour-sidebar-settings"
             href="/settings"
             prefetch={true}
-            onClick={(e) => handlePageNavigation(e, "/settings")}
-            className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all duration-150 active:scale-[0.96] ${
+
+            className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-colors duration-150 active:scale-[0.96] ${
               activeItem === "settings"
                 ? isDay
                   ? "bg-stone-200 text-stone-950 border border-stone-300 font-semibold"
@@ -274,8 +257,8 @@ export function AppSidebar({
             id="tour-sidebar-plans"
             href="/pro"
             prefetch={true}
-            onClick={(e) => handlePageNavigation(e, "/pro")}
-            className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all duration-150 active:scale-[0.96] ${
+
+            className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-colors duration-150 active:scale-[0.96] ${
               activeItem === "plans"
                 ? isDay
                   ? "bg-stone-200 text-stone-950 border border-stone-300 font-semibold"

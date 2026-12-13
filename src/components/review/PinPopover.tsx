@@ -45,7 +45,6 @@ export const PinPopover: React.FC<PinPopoverProps> = ({
   const [name, setName] = useState(initialAuthorName || "Guest Reviewer");
   const [replyText, setReplyText] = useState("");
   const [copiedIssue, setCopiedIssue] = useState(false);
-  const [isVibrating, setIsVibrating] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const requestId = useRef<string | undefined>(undefined);
@@ -285,9 +284,7 @@ export const PinPopover: React.FC<PinPopoverProps> = ({
     e.preventDefault();
     if (isSaving || !onSaveNewPin) return;
     if (!commentText.trim() && !recordedAudioUrl) {
-      setIsVibrating(true);
       setErrorMessage("Write a note or record audio before saving.");
-      setTimeout(() => setIsVibrating(false), 400);
       return;
     }
     const finalComment = commentText.trim() || `Voice Note (${audioDuration || recordingSeconds || 5}s)`;
@@ -352,9 +349,7 @@ export const PinPopover: React.FC<PinPopoverProps> = ({
       ref={popoverRef}
       onClick={(e) => e.stopPropagation()}
       style={popoverStyle}
-      className={`border rounded-xl shadow-2xl p-4 text-xs transition-all animate-in fade-in zoom-in-95 duration-150 backdrop-blur-xl font-sans cursor-default ${
-        isVibrating ? "animate-modal-shake" : ""
-      } ${
+      className={`border rounded-xl shadow-2xl p-4 text-xs surface-enter backdrop-blur-xl font-sans cursor-default ${
         isDay
           ? "bg-white border-stone-300 text-stone-900 shadow-[0_20px_60px_rgba(0,0,0,0.16)] selection:bg-stone-200"
           : "bg-[#0a0a0a] border-white/20 text-white shadow-2xl selection:bg-white selection:text-black"
@@ -505,7 +500,7 @@ export const PinPopover: React.FC<PinPopoverProps> = ({
 
           {/* Instant Audio Recorder / Player */}
           {isRecording ? (
-            <div className={`p-2.5 rounded-xl border flex items-center justify-between animate-in fade-in duration-150 ${
+            <div className={`p-2.5 rounded-xl border flex items-center justify-between fade-enter ${
               isDay ? "bg-red-50/80 border-red-200 text-red-900" : "bg-red-950/30 border-red-500/30 text-red-200"
             }`}>
               <div className="flex items-center gap-2">
@@ -524,7 +519,7 @@ export const PinPopover: React.FC<PinPopoverProps> = ({
               </button>
             </div>
           ) : recordedAudioUrl ? (
-            <div className={`p-2.5 rounded-xl border flex items-center justify-between animate-in fade-in duration-150 ${
+            <div className={`p-2.5 rounded-xl border flex items-center justify-between fade-enter ${
               isDay ? "bg-stone-50 border-stone-200" : "bg-white/[0.04] border-white/10"
             }`}>
               <div className="flex items-center gap-2.5">

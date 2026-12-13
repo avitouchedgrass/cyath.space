@@ -44,7 +44,7 @@ export function ApprovalModal({ project, onApprove, onRevoke, onClose, theme = "
   const open = project.pins.filter(pin => pin.status !== "resolved").length;
   const isDay = theme === "day";
   const muted = isDay ? "text-stone-600" : "text-zinc-400";
-  const button = "min-h-11 rounded-lg px-4 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50";
+  const button = "press-feedback min-h-11 rounded-lg px-4 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50";
   const primary = `${button} font-medium ${isDay ? "bg-stone-900 text-white hover:bg-stone-700" : "bg-stone-100 text-stone-950 hover:bg-white"}`;
   const field = `mt-1 block w-full rounded-md border p-2 ${isDay ? "border-stone-400 bg-white" : "border-white/40 bg-white/5"}`;
   const receiptFields = [
@@ -79,7 +79,7 @@ export function ApprovalModal({ project, onApprove, onRevoke, onClose, theme = "
         {error && <p role="alert" className={`text-sm ${isDay ? "text-red-700" : "text-red-400"}`}>{error}</p>}
         {project.isApproved ? (
           <>
-            <div className="flex items-center gap-3">
+            <div className="surface-enter flex items-center gap-3">
               <CheckCircle2 aria-hidden="true" className="size-9 shrink-0 stroke-[1.5]" />
               <div className="min-w-0">
                 <h3 className="font-serif text-3xl leading-tight">Approved</h3>

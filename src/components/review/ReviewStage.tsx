@@ -606,7 +606,7 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
                   width: `${pendingPinCoords.widthPercent}%`,
                   height: `${pendingPinCoords.heightPercent}%`,
                 }}
-                className="absolute border-2 border-solid border-white bg-white/15 z-30 pointer-events-none rounded shadow-[0_0_24px_rgba(255,255,255,0.4)] animate-in fade-in zoom-in-95 duration-150"
+                className="absolute border-2 border-solid border-white bg-white/15 z-30 pointer-events-none rounded shadow-[0_0_24px_rgba(255,255,255,0.4)] fade-enter"
               >
                 <div className="absolute -top-3 -left-3 w-6 h-6 rounded-full bg-white text-black font-mono font-bold text-xs flex items-center justify-center shadow-lg ring-2 ring-white/60">
                   +
@@ -624,7 +624,7 @@ export const ReviewStage: React.FC<ReviewStageProps> = ({
                 className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none select-none z-30"
               >
                 {/* Outer high-contrast radar ping */}
-                <div className="absolute inset-0 -m-1 rounded-full border border-black/80 ring-2 ring-white animate-ping opacity-60" />
+                <div className="absolute inset-0 -m-1 rounded-full border border-black/80 ring-2 ring-white opacity-60" />
                 {/* Solid Dual-Ring High-Contrast Pin Marker */}
                 <div className="relative w-6 h-6 rounded-full flex items-center justify-center font-mono font-bold text-xs bg-black text-white border-2 border-white shadow-[0_4px_14px_rgba(0,0,0,0.6)] ring-1 ring-black">
                   +

@@ -63,12 +63,12 @@ export const SprintDigestModal: React.FC<SprintDigestModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
+        className="fixed inset-0 bg-black/60 backdrop-blur-xs fade-enter"
         onClick={onClose}
       />
 
       <div
-        className={`relative w-full max-w-2xl max-h-[85vh] rounded-2xl border shadow-2xl flex flex-col z-10 animate-in fade-in zoom-in-95 duration-200 ${
+        className={`relative w-full max-w-2xl max-h-[85vh] rounded-2xl border shadow-2xl flex flex-col z-10 surface-enter ${
           isDay
             ? "bg-[#FBF9F4] border-stone-200 text-stone-900 shadow-stone-200/50"
             : "bg-[#0c0c0e] border-white/15 text-white shadow-black/80"

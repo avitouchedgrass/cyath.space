@@ -181,7 +181,7 @@ function SettingsContent() {
               </div>
               <button
                 onClick={() => setActiveTab("profile")}
-                className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium transition-all duration-150 flex items-center gap-2.5 cursor-pointer active:scale-[0.96] ${
+                className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium press-feedback flex items-center gap-2.5 cursor-pointer ${
                   activeTab === "profile"
                     ? isDay
                       ? "bg-stone-200/80 text-stone-950 font-semibold"
@@ -196,7 +196,7 @@ function SettingsContent() {
               </button>
               <button
                 onClick={() => setActiveTab("preferences")}
-                className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium transition-all duration-150 flex items-center gap-2.5 cursor-pointer active:scale-[0.96] ${
+                className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium press-feedback flex items-center gap-2.5 cursor-pointer ${
                   activeTab === "preferences"
                     ? isDay
                       ? "bg-stone-200/80 text-stone-950 font-semibold"
@@ -219,7 +219,7 @@ function SettingsContent() {
               </div>
               <button
                 onClick={() => setActiveTab("keys")}
-                className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium transition-all duration-150 flex items-center gap-2.5 cursor-pointer active:scale-[0.96] ${
+                className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium press-feedback flex items-center gap-2.5 cursor-pointer ${
                   activeTab === "keys"
                     ? isDay
                       ? "bg-stone-200/80 text-stone-950 font-semibold"
@@ -234,7 +234,7 @@ function SettingsContent() {
               </button>
               <button
                 onClick={() => setActiveTab("firm")}
-                className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium transition-all duration-150 flex items-center gap-2.5 cursor-pointer active:scale-[0.96] ${
+                className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium press-feedback flex items-center gap-2.5 cursor-pointer ${
                   activeTab === "firm"
                     ? isDay
                       ? "bg-stone-200/80 text-stone-950 font-semibold"
@@ -249,7 +249,7 @@ function SettingsContent() {
               </button>
               <button
                 onClick={() => setActiveTab("billing")}
-                className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium transition-all duration-150 flex items-center gap-2.5 cursor-pointer active:scale-[0.96] ${
+                className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium press-feedback flex items-center gap-2.5 cursor-pointer ${
                   activeTab === "billing"
                     ? isDay
                       ? "bg-stone-200/80 text-stone-950 font-semibold"
@@ -267,7 +267,7 @@ function SettingsContent() {
             <div className={`pt-4 border-t ${isDay ? "border-stone-200" : "border-white/[0.08]"}`}>
               <button
                 onClick={handleSignOut}
-                className="w-full text-left px-3 py-2 rounded-xl text-xs font-medium transition-all duration-150 flex items-center gap-2.5 cursor-pointer active:scale-[0.96] text-rose-500 hover:bg-rose-500/10"
+                className="w-full text-left px-3 py-2 rounded-xl text-xs font-medium press-feedback flex items-center gap-2.5 cursor-pointer text-rose-500 hover:bg-rose-500/10"
               >
                 <LogOut className="w-4 h-4 shrink-0" />
                 <span>Sign Out</span>
@@ -280,7 +280,7 @@ function SettingsContent() {
             {/* Tab 1: Profile */}
             {activeTab === "profile" && (
               <div
-                className={`border rounded-2xl p-7 transition-all ${
+                className={`border rounded-2xl p-7 surface-enter transition-colors ${
                   isDay ? "bg-white border-stone-200 shadow-xs" : "bg-[#0a0a0a] border-white/[0.08]"
                 }`}
               >
@@ -329,7 +329,7 @@ function SettingsContent() {
                         setIsSaved(true);
                         setTimeout(() => setIsSaved(false), 2000);
                       }}
-                      className={`px-5 py-2 rounded-xl text-xs font-mono font-medium transition-all duration-150 active:scale-[0.96] cursor-pointer ${
+                      className={`px-5 py-2 rounded-xl text-xs font-mono font-medium press-feedback cursor-pointer ${
                         isSaved
                           ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
                           : isDay
@@ -347,7 +347,7 @@ function SettingsContent() {
             {/* Tab 2: API Keys */}
             {activeTab === "keys" && (
               <div
-                className={`border rounded-2xl p-7 transition-all ${
+                className={`border rounded-2xl p-7 surface-enter transition-colors ${
                   isDay ? "bg-white border-stone-200 shadow-xs" : "bg-[#0a0a0a] border-white/[0.08]"
                 }`}
               >
@@ -393,7 +393,7 @@ function SettingsContent() {
                       <button
                         disabled={!mcpKey}
                         onClick={() => copyToClipboard(mcpKey, "key")}
-                        className={`px-3.5 py-2.5 rounded-xl border text-xs font-mono transition-all duration-150 active:scale-[0.96] flex items-center gap-1.5 cursor-pointer ${
+                        className={`px-3.5 py-2.5 rounded-xl border text-xs font-mono press-feedback flex items-center gap-1.5 cursor-pointer ${
                           copiedKey
                             ? isDay ? "bg-stone-900 text-white font-semibold border-stone-900" : "bg-white text-black font-semibold border-white"
                             : isDay
@@ -461,7 +461,7 @@ function SettingsContent() {
             {/* Tab 3: Firm Details */}
             {activeTab === "firm" && (
               <div
-                className={`border rounded-2xl p-7 transition-all ${
+                className={`border rounded-2xl p-7 surface-enter transition-colors ${
                   isDay ? "bg-white border-stone-200 shadow-xs" : "bg-[#0a0a0a] border-white/[0.08]"
                 }`}
               >
@@ -507,7 +507,7 @@ function SettingsContent() {
                   <div className="pt-2">
                     <button
                       onClick={handleSaveFirm}
-                      className={`px-5 py-2 rounded-xl text-xs font-mono font-medium transition-all duration-150 active:scale-[0.96] cursor-pointer ${
+                      className={`px-5 py-2 rounded-xl text-xs font-mono font-medium press-feedback cursor-pointer ${
                         isSaved
                           ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
                           : isDay
@@ -525,7 +525,7 @@ function SettingsContent() {
             {/* Tab 4: Billing */}
             {activeTab === "billing" && (
               <div
-                className={`border rounded-2xl p-7 transition-all ${
+                className={`border rounded-2xl p-7 surface-enter transition-colors ${
                   isDay ? "bg-white border-stone-200 shadow-xs" : "bg-[#0a0a0a] border-white/[0.08]"
                 }`}
               >
@@ -563,7 +563,7 @@ function SettingsContent() {
             {/* Tab 5: Preferences */}
             {activeTab === "preferences" && (
               <div
-                className={`border rounded-2xl p-7 transition-all ${
+                className={`border rounded-2xl p-7 surface-enter transition-colors ${
                   isDay ? "bg-white border-stone-200 shadow-xs" : "bg-[#0a0a0a] border-white/[0.08]"
                 }`}
               >
@@ -582,7 +582,7 @@ function SettingsContent() {
                     <div className="flex items-center gap-3">
                       <button
                         onClick={() => setThemeGlobally("night")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-mono border transition-all duration-150 active:scale-[0.96] cursor-pointer ${
+                        className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-mono border press-feedback cursor-pointer ${
                           !isDay ? "bg-white text-black font-semibold border-white" : "border-stone-300 text-stone-700 hover:bg-stone-100"
                         }`}
                       >
@@ -591,7 +591,7 @@ function SettingsContent() {
                       </button>
                       <button
                         onClick={() => setThemeGlobally("day")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-mono border transition-all duration-150 active:scale-[0.96] cursor-pointer ${
+                        className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-mono border press-feedback cursor-pointer ${
                           isDay ? "bg-stone-900 text-white font-semibold border-stone-900" : "border-white/20 text-zinc-300 hover:bg-white/10"
                         }`}
                       >

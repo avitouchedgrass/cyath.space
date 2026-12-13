@@ -140,7 +140,7 @@ export const FeedbackSidebar: React.FC<FeedbackSidebarProps> = ({
 
           {showExportMenu && (
             <div
-              className={`absolute right-0 mt-1.5 w-44 rounded-xl border p-1 shadow-xl z-50 animate-in fade-in zoom-in-95 duration-150 ${isDay
+              className={`absolute right-0 mt-1.5 w-44 rounded-xl border p-1 shadow-xl z-50 surface-enter ${isDay
                   ? "bg-white border-stone-200 text-stone-900 shadow-stone-200/50"
                   : "bg-[#0d0d10] border-white/15 text-zinc-200 shadow-black/80"
                 }`}
@@ -196,7 +196,7 @@ export const FeedbackSidebar: React.FC<FeedbackSidebarProps> = ({
         <div className="flex items-center gap-1">
           <button
             onClick={() => setDeviceScope("current")}
-            className={`px-2 py-0.5 rounded transition-all cursor-pointer ${deviceScope === "current"
+            className={`px-2 py-0.5 rounded transition-colors cursor-pointer ${deviceScope === "current"
                 ? isDay
                   ? "bg-stone-900 text-white font-semibold shadow-xs"
                   : "bg-white text-black font-semibold shadow-sm"
@@ -209,7 +209,7 @@ export const FeedbackSidebar: React.FC<FeedbackSidebarProps> = ({
           </button>
           <button
             onClick={() => setDeviceScope("all")}
-            className={`px-2 py-0.5 rounded transition-all cursor-pointer ${deviceScope === "all"
+            className={`px-2 py-0.5 rounded transition-colors cursor-pointer ${deviceScope === "all"
                 ? isDay
                   ? "bg-stone-900 text-white font-semibold shadow-xs"
                   : "bg-white text-black font-semibold shadow-sm"
@@ -286,7 +286,7 @@ export const FeedbackSidebar: React.FC<FeedbackSidebarProps> = ({
       >
         <button
           onClick={() => setFilter("open")}
-          className={`px-3 py-1 rounded-md text-xs font-sans transition-all cursor-pointer ${filter === "open"
+          className={`px-3 py-1 rounded-md text-xs font-sans transition-colors cursor-pointer ${filter === "open"
               ? isDay
                 ? "bg-stone-900 text-white font-semibold shadow-xs"
                 : "bg-white text-black font-semibold shadow-sm"
@@ -300,7 +300,7 @@ export const FeedbackSidebar: React.FC<FeedbackSidebarProps> = ({
 
         <button
           onClick={() => setFilter("resolved")}
-          className={`px-3 py-1 rounded-md text-xs font-sans transition-all cursor-pointer ${filter === "resolved"
+          className={`px-3 py-1 rounded-md text-xs font-sans transition-colors cursor-pointer ${filter === "resolved"
               ? isDay
                 ? "bg-stone-900 text-white font-semibold shadow-xs"
                 : "bg-white text-black font-semibold shadow-sm"
@@ -314,7 +314,7 @@ export const FeedbackSidebar: React.FC<FeedbackSidebarProps> = ({
 
         <button
           onClick={() => setFilter("all")}
-          className={`px-3 py-1 rounded-md text-xs font-sans transition-all cursor-pointer ${filter === "all"
+          className={`px-3 py-1 rounded-md text-xs font-sans transition-colors cursor-pointer ${filter === "all"
               ? isDay
                 ? "bg-stone-900 text-white font-semibold shadow-xs"
                 : "bg-white text-black font-semibold shadow-sm"

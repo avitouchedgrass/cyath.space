@@ -30,7 +30,6 @@ import { StudioUpgradeModal } from "@/components/dashboard/StudioUpgradeModal";
 import { WebsiteCardPreview } from "@/components/dashboard/WebsiteCardPreview";
 import { DashboardTour } from "@/components/dashboard/DashboardTour";
 import { AppSidebar } from "@/components/common/AppSidebar";
-import { StarBorder } from "@/components/common/StarBorder";
 import { DeleteButton } from "@/components/common/DeleteButton";
 import { useTheme } from "@/lib/theme";
 import { reviewErrorMessage } from "@/lib/reviews/client";
@@ -286,23 +285,6 @@ export default function DashboardPage() {
     }, 0);
   }, [userProjects]);
 
-  const handleNavigate = (e: React.MouseEvent, path: string) => {
-    if (typeof window !== "undefined" && window.location.pathname === path) {
-      e.preventDefault();
-      return;
-    }
-    e.preventDefault();
-    const mainEl = document.querySelector("main");
-    if (mainEl) {
-      mainEl.classList.remove("page-enter");
-      mainEl.classList.add("page-exit");
-      setTimeout(() => {
-        router.push(path);
-      }, 130);
-    } else {
-      router.push(path);
-    }
-  };
 
   return (
     <div
@@ -379,79 +361,72 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Elevated Intake Bar with StarBorder Travelling Starlight Animation */}
-          <StarBorder
-            id="tour-create-card"
-            color={isDay ? "rgba(28, 25, 23, 0.45)" : "rgba(255, 255, 255, 0.85)"}
-            speed="6s"
+          <div id="tour-create-card"
+            className={`border rounded-2xl p-5 transition-colors relative overflow-hidden ${
+              isDay
+                ? "bg-white border-stone-200"
+                : "bg-[#0a0a0d] border-white/[0.12]"
+            }`}
           >
-            <div
-              className={`border rounded-2xl p-5 transition-all shadow-xl relative overflow-hidden ${
-                isDay
-                  ? "bg-white border-stone-200 shadow-stone-200/50"
-                  : "bg-[#0a0a0d] border-white/[0.12] shadow-[0_10px_35px_rgba(0,0,0,0.6)]"
-              }`}
-            >
-              <form onSubmit={handleQuickUrlSubmit} className="space-y-3.5">
-                <div className="flex items-center gap-3">
-                  <Globe className={`w-4 h-4 shrink-0 ${isDay ? "text-stone-500" : "text-zinc-400"}`} />
-                  <input
-                    type="text"
-                    value={quickUrl}
-                    onChange={(e) => setQuickUrl(e.target.value)}
-                    placeholder="Paste any live website URL to start review (e.g. preview.acmecorp.com)..."
-                    className={`w-full bg-transparent text-sm outline-none font-sans ${
-                      isDay
-                        ? "text-stone-900 placeholder:text-stone-400"
-                        : "text-white placeholder:text-zinc-400"
-                    }`}
-                  />
-                </div>
-
-                <div
-                  className={`flex items-center justify-between pt-3 border-t ${
-                    isDay ? "border-stone-200" : "border-white/[0.08]"
+            <form onSubmit={handleQuickUrlSubmit} className="space-y-3.5">
+              <div className="flex items-center gap-3">
+                <Globe className={`w-4 h-4 shrink-0 ${isDay ? "text-stone-500" : "text-zinc-400"}`} />
+                <input
+                  type="text"
+                  value={quickUrl}
+                  onChange={(e) => setQuickUrl(e.target.value)}
+                  placeholder="Paste any live website URL to start review (e.g. preview.acmecorp.com)..."
+                  className={`w-full bg-transparent text-sm outline-none font-sans ${
+                    isDay
+                      ? "text-stone-900 placeholder:text-stone-400"
+                      : "text-white placeholder:text-zinc-400"
                   }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <label
-                      className={`text-[11px] font-mono px-3 py-1.5 rounded-lg border transition-colors cursor-pointer flex items-center gap-2 active:scale-[0.96] ${
-                        isDay
-                          ? "border-stone-300 text-stone-700 hover:text-stone-950 hover:bg-stone-100"
-                          : "border-white/15 hover:border-white/30 text-zinc-300 hover:text-white"
-                      }`}
-                    >
-                      <UploadCloud className="w-3.5 h-3.5" />
-                      <span>Upload Image or PDF</span>
-                      <input
-                        type="file"
-                        accept="image/png,image/jpeg,image/gif,image/webp,image/avif,application/pdf"
-                        className="hidden"
-                        onChange={handleFileUpload}
-                      />
-                    </label>
-                  </div>
+                />
+              </div>
 
-                  <button
-                    type="submit"
-                    disabled={!quickUrl.trim() || isCreating}
-                    className={`px-4 py-2 rounded-xl text-xs font-mono font-medium transition-all duration-150 active:scale-[0.96] flex items-center gap-2 cursor-pointer ${
-                      quickUrl.trim()
-                        ? isDay
-                          ? "bg-stone-900 text-white hover:bg-stone-800 shadow-sm"
-                          : "bg-white text-black hover:bg-zinc-200 shadow-sm"
-                        : isDay
-                        ? "bg-stone-200 text-stone-400 cursor-not-allowed"
-                        : "bg-white/5 text-zinc-600 cursor-not-allowed"
+              <div
+                className={`flex items-center justify-between pt-3 border-t ${
+                  isDay ? "border-stone-200" : "border-white/[0.08]"
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <label
+                    className={`text-[11px] font-mono px-3 py-1.5 rounded-lg border transition-colors cursor-pointer flex items-center gap-2 active:scale-[0.96] ${
+                      isDay
+                        ? "border-stone-300 text-stone-700 hover:text-stone-950 hover:bg-stone-100"
+                        : "border-white/15 hover:border-white/30 text-zinc-300 hover:text-white"
                     }`}
                   >
-                    <span>{isCreating ? "Creating review…" : "Start Review"}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
+                    <UploadCloud className="w-3.5 h-3.5" />
+                    <span>Upload Image or PDF</span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/gif,image/webp,image/avif,application/pdf"
+                      className="hidden"
+                      onChange={handleFileUpload}
+                    />
+                  </label>
                 </div>
-              </form>
-            </div>
-          </StarBorder>
+
+                <button
+                  type="submit"
+                  disabled={!quickUrl.trim() || isCreating}
+                  className={`px-4 py-2 rounded-xl text-xs font-mono font-medium press-feedback flex items-center gap-2 cursor-pointer ${
+                    quickUrl.trim()
+                      ? isDay
+                        ? "bg-stone-900 text-white hover:bg-stone-800 shadow-sm"
+                        : "bg-white text-black hover:bg-zinc-200 shadow-sm"
+                      : isDay
+                      ? "bg-stone-200 text-stone-400 cursor-not-allowed"
+                      : "bg-white/5 text-zinc-600 cursor-not-allowed"
+                  }`}
+                >
+                  <span>{isCreating ? "Creating review…" : "Start Review"}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </form>
+          </div>
           {(loadError || actionError) && <div role="alert" className="space-y-2 text-sm text-red-500">
             <p>{actionError || loadError}</p>
             {loadError && <button type="button" className="underline" onClick={() => setReloadProjects(value => value + 1)}>Reload reviews</button>}
@@ -494,7 +469,7 @@ export default function DashboardPage() {
               <div className={`flex items-center p-0.5 rounded-xl border ${isDay ? "border-stone-200 bg-stone-100" : "border-white/10 bg-white/[0.04]"}`}>
                 <button
                   onClick={() => setStatusFilter("all")}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-mono transition-all duration-150 cursor-pointer active:scale-[0.96] ${
+                  className={`px-2.5 py-1 rounded-lg text-xs font-mono press-feedback cursor-pointer ${
                     statusFilter === "all"
                       ? isDay
                         ? "bg-white text-black font-semibold shadow-xs"
@@ -508,7 +483,7 @@ export default function DashboardPage() {
                 </button>
                 <button
                   onClick={() => setStatusFilter("active")}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-mono transition-all duration-150 cursor-pointer active:scale-[0.96] ${
+                  className={`px-2.5 py-1 rounded-lg text-xs font-mono press-feedback cursor-pointer ${
                     statusFilter === "active"
                       ? isDay
                         ? "bg-white text-black font-semibold shadow-xs"
@@ -522,7 +497,7 @@ export default function DashboardPage() {
                 </button>
                 <button
                   onClick={() => setStatusFilter("signed_off")}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-mono transition-all duration-150 cursor-pointer active:scale-[0.96] ${
+                  className={`px-2.5 py-1 rounded-lg text-xs font-mono press-feedback cursor-pointer ${
                     statusFilter === "signed_off"
                       ? isDay
                         ? "bg-white text-black font-semibold shadow-xs"
@@ -560,7 +535,7 @@ export default function DashboardPage() {
                     fileInputRef.current?.click();
                   }
                 }}
-                className="px-4 py-2 bg-white text-black text-xs font-mono font-medium rounded-xl hover:bg-zinc-200 transition-all active:scale-[0.96] cursor-pointer"
+                className="px-4 py-2 bg-white text-black text-xs font-mono font-medium rounded-xl hover:bg-zinc-200 press-feedback cursor-pointer"
               >
                 + New Review
               </button>
@@ -578,7 +553,7 @@ export default function DashboardPage() {
                 }`;
 
                 return (
-                  <article key={project.id} className={`relative rounded-xl border transition-colors focus-within:ring-1 ${
+                  <article key={project.id} className={`surface-enter relative rounded-xl border transition-colors focus-within:ring-1 ${
                     isDay ? "border-stone-300 bg-white hover:border-stone-500 focus-within:ring-stone-800"
                       : "border-white/15 bg-[#111111] hover:border-white/40 focus-within:ring-white/80"
                   }`}>
@@ -681,7 +656,7 @@ export default function DashboardPage() {
 
       {/* Firm Monogram Onboarding Modal */}
       {showOnboardingModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md fade-enter">
           <div className="w-full max-w-sm rounded-2xl bg-[#0a0a0c] border border-white/15 p-6 shadow-2xl text-white">
             <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center mb-4">
               <TesseractMark size={22} className="text-white" />
@@ -701,7 +676,7 @@ export default function DashboardPage() {
               />
               <button
                 type="submit"
-                className="w-full py-2.5 bg-white text-black text-xs font-mono font-semibold rounded-xl hover:bg-zinc-200 transition-all cursor-pointer active:scale-[0.96]"
+                className="w-full py-2.5 bg-white text-black text-xs font-mono font-semibold rounded-xl hover:bg-zinc-200 press-feedback cursor-pointer"
               >
                 Save & Continue
               </button>

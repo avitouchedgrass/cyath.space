@@ -130,9 +130,9 @@ export const GitHubExportModal: React.FC<GitHubExportModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md fade-enter">
       <div
-        className={`w-full max-w-lg rounded-2xl border p-6 shadow-2xl relative transition-all ${
+        className={`w-full max-w-lg rounded-2xl border p-6 shadow-2xl relative surface-enter ${
           isDay
             ? "bg-white border-stone-200 text-stone-900 shadow-stone-300/40"
             : "bg-[#0b0c10] border-white/15 text-white shadow-black/90"

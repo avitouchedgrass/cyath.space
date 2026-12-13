@@ -109,169 +109,33 @@ button, a, input, select, textarea {
   transform: translateY(0px) scale(0.97);
 }
 
-.card-stagger {
-  animation: cardFadeUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+/* Shared entrance motion for app screens and overlays. */
+.page-enter { animation: cyath-fade 220ms cubic-bezier(0.2, 0, 0, 1); }
+.surface-enter, .app-dialog[open] { animation: cyath-fade 180ms cubic-bezier(0.2, 0, 0, 1); }
+.drawer-enter, .app-dialog.drawer-enter[open] { animation: cyath-drawer 220ms cubic-bezier(0.2, 0, 0, 1); }
+.fade-enter, .app-dialog[open]::backdrop { animation: cyath-fade 150ms ease-out; }
+
+@keyframes cyath-fade {
+  from { opacity: 0; }
+}
+@keyframes cyath-drawer {
+  from { opacity: 0; }
 }
 
-@keyframes cardFadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
+@media (prefers-reduced-motion: no-preference) {
+  .page-enter { animation-name: cyath-rise; }
+  .surface-enter, .app-dialog[open] { animation-name: cyath-rise; }
+  .drawer-enter, .app-dialog.drawer-enter[open] { animation-name: cyath-slide; }
+  .press-feedback {
+    transition: scale 150ms ease-out, background-color 150ms ease-out, color 150ms ease-out, border-color 150ms ease-out;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  .press-feedback:not(:disabled):active { scale: 0.96; }
 }
-
-/* Authored Motion Moments (Cyath Motion Thesis) */
-@keyframes pinRipple {
-  0% {
-    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.75), 0 0 15px rgba(255, 255, 255, 0.4);
-    transform: scale(0.92);
-  }
-  60% {
-    box-shadow: 0 0 0 8px rgba(255, 255, 255, 0), 0 0 25px rgba(255, 255, 255, 0.25);
-    transform: scale(1.05);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0), 0 0 14px rgba(255, 255, 255, 0.2);
-    transform: scale(1);
-  }
+@keyframes cyath-rise {
+  from { opacity: 0; translate: 0 6px; }
 }
-
-.animate-pin-ripple {
-  animation: pinRipple 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-@keyframes sealStamp {
-  0% {
-    opacity: 0;
-    transform: scale(1.2) rotate(-5deg);
-    filter: blur(4px);
-  }
-  65% {
-    opacity: 1;
-    transform: scale(0.97) rotate(1deg);
-    filter: blur(0px);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1) rotate(0deg);
-  }
-}
-
-.animate-seal-stamp {
-  animation: sealStamp 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-@property --angle {
-  syntax: "<angle>";
-  initial-value: 0deg;
-  inherits: false;
-}
-
-.feature-card:hover {
-  --angle: 360deg;
-  border-color: transparent;
-  background-image:
-    linear-gradient(var(--surface-panel), var(--surface-panel)),
-    conic-gradient(from var(--angle), #ffffff, transparent 40%);
-  background-origin: border-box;
-  background-clip: padding-box, border-box;
-  animation: rotate-border 2.5s linear infinite;
-}
-
-@keyframes rotate-border {
-  to {
-    --angle: 360deg;
-  }
-}
-
-/* Smooth route transition: sidebar stays static, main panel fades out & fades in */
-@keyframes pageExit {
-  0% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-}
-
-@keyframes pageEnter {
-  0% {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.page-exit {
-  animation: pageExit 0.13s cubic-bezier(0.4, 0, 1, 1) forwards !important;
-  pointer-events: none;
-}
-
-.page-enter {
-  animation: pageEnter 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
-  will-change: opacity, transform;
-}
-
-/* Pin Popover Validation Shake & Expand-to-Pin Collapse Keyframes */
-@keyframes modalShake {
-  0%, 100% { transform: translateX(0); }
-  20%, 60% { transform: translateX(-6px); }
-  40%, 80% { transform: translateX(6px); }
-}
-
-.animate-modal-shake {
-  animation: modalShake 0.4s ease-in-out;
-}
-
-@keyframes pinCollapse {
-  0% { transform: scale(1); opacity: 1; }
-  35% { transform: scale(1.05); opacity: 0.95; }
-  100% { transform: scale(0.08); opacity: 0; filter: blur(3px); }
-}
-
-.animate-pin-collapse {
-  animation: pinCollapse 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
-  transform-origin: top left;
-}
-
-/* ReactBits StarBorder travelling light keyframes */
-@keyframes star-movement-bottom {
-  0% {
-    transform: translate(0%, 0%);
-    opacity: 1;
-  }
-  100% {
-    transform: translate(-100%, 0%);
-    opacity: 0;
-  }
-}
-
-@keyframes star-movement-top {
-  0% {
-    transform: translate(0%, 0%);
-    opacity: 1;
-  }
-  100% {
-    transform: translate(100%, 0%);
-    opacity: 0;
-  }
-}
-
-.animate-star-movement-bottom {
-  animation: star-movement-bottom 6s linear infinite alternate;
-}
-
-.animate-star-movement-top {
-  animation: star-movement-top 6s linear infinite alternate;
+@keyframes cyath-slide {
+  from { opacity: 0; translate: 12px 0; }
 }
 
 /* Landing Page Style Animated Dashed Border for Pro Pricing Card */
@@ -325,10 +189,9 @@ button, a, input, select, textarea {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .page-enter {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
+  .page-enter, .surface-enter, .drawer-enter, .fade-enter,
+  .app-dialog[open], .app-dialog.drawer-enter[open], .app-dialog[open]::backdrop {
+    animation: cyath-fade 100ms ease-out !important;
   }
 }
 
